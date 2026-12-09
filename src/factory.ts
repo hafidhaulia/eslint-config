@@ -1,0 +1,115 @@
+import { composer, type FlatConfigComposer } from 'eslint-flat-config-utils'
+import { isPackageExists } from 'local-pkg'
+
+import {
+  formatters,
+  ignores,
+  imports,
+  javascript,
+  json,
+  markdownConfig,
+  reactConfig,
+  stylisticConfig,
+  typescript,
+  vueConfig,
+  yaml,
+} from './configs'
+import { getOptions } from './utils'
+
+import type { ConfigItem, OptionsConfig, UserConfig } from './types'
+
+/**
+ * Build the ESLint flat config.
+ *
+ * @example
+ * ```ts
+ * // eslint.config.mjs
+ * import hafidh from '@hafidh/eslint-config'
+ *
+ * export default hafidh()
+ * ```
+ */
+export function hafidh(
+  options: OptionsConfig = {},
+  ...userConfigs: UserConfig[]
+): FlatConfigComposer {
+  const configs: ConfigItem[] = []
+
+  const typescriptEnabled = options.typescript ?? isPackageExists('typescript')
+  const vueEnabled = options.vue ?? (isPackageExists('vue') || isPackageExists('nuxt'))
+  const reactEnabled = options.react ?? isPackageExists('react')
+
+  const stylisticOptions = getOptions(options.stylistic)
+  const indent = stylisticOptions.indent ?? 2
+
+  configs.push(
+    ...ignores({
+      gitignore: options.gitignore,
+      ignores: options.ignores,
+    }),
+  )
+
+  configs.push(...javascript())
+
+  if (typescriptEnabled) {
+    configs.push(...typescript(getOptions(typescriptEnabled)))
+  }
+
+  if (options.imports !== false) {
+    configs.push(...imports())
+  }
+
+  if (options.stylistic !== false) {
+    configs.push(...stylisticConfig(stylisticOptions))
+  }
+
+  if (vueEnabled) {
+    configs.push(
+      ...vueConfig({
+        ...getOptions(vueEnabled),
+        typescript: Boolean(typescriptEnabled),
+      }),
+    )
+  }
+
+  if (reactEnabled) {
+    configs.push(
+      ...reactConfig({
+        ...getOptions(reactEnabled),
+        typescript: Boolean(typescriptEnabled),
+      }),
+    )
+  }
+
+  if (options.json !== false) {
+    configs.push(...json())
+  }
+
+  if (options.yaml !== false) {
+    configs.push(...yaml())
+  }
+
+  if (options.markdown !== false) {
+    configs.push(...markdownConfig())
+  }
+
+  if (options.formatters) {
+    configs.push(
+      ...formatters({
+        ...getOptions(options.formatters),
+        indent,
+      }),
+    )
+  }
+
+  if (options.overrides) {
+    configs.push({
+      name: 'hafidh/overrides',
+      rules: options.overrides,
+    })
+  }
+
+  return composer(...configs, ...userConfigs)
+}
+
+export default hafidh

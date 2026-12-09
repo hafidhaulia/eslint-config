@@ -1,0 +1,261 @@
+# @hafidh/eslint-config
+
+Opinionated ESLint flat config for TypeScript, Vue, React, JSON, YAML, and Markdown.
+
+Built as a strict baseline for **AI-assisted ("vibe") coding**: the rules are tuned to catch the shortcuts coding agents love — `any`, `@ts-ignore`, unsorted imports, floating promises, sloppy diffs, and noisy console output.
+
+Inspired by [`@antfu/eslint-config`](https://github.com/antfu/eslint-config).
+
+## Requirements
+
+- Node.js `^20.19.0 || ^22.13.0 || >=24`
+- ESLint `^9.38.0` or `^10.0.0`
+- TypeScript is optional, but required for TypeScript rules
+- pnpm (recommended)
+
+## Installation
+
+```bash
+pnpm add -D eslint @hafidh/eslint-config
+```
+
+If you use TypeScript, make sure it is installed in your project:
+
+```bash
+pnpm add -D typescript
+```
+
+## Usage
+
+Create `eslint.config.mjs` in the project root:
+
+```js
+import hafidh from '@hafidh/eslint-config'
+
+export default hafidh()
+```
+
+Then run ESLint:
+
+```bash
+pnpm exec eslint .
+```
+
+The config auto-detects installed frameworks:
+
+- `typescript` enables TypeScript rules
+- `vue` or `nuxt` enables Vue rules
+- `react` enables React rules
+
+You can always override detection explicitly.
+
+## What is included
+
+| Preset | Default | What it does |
+| --- | --- | --- |
+| JavaScript | ✅ | `@eslint/js` recommended + safety rules (`no-debugger`, `no-alert`, `eqeqeq`, `no-console` as warning, TODO/FIXME warnings) |
+| TypeScript | auto | `typescript-eslint` recommended + no `any`, no `@ts-ignore` without description, inline type imports, no unused vars |
+| Imports | ✅ | Import ordering, grouping, deduplication, and newline rules |
+| Stylistic | ✅ | 2-space indent, single quotes, no semicolons, trailing commas, always arrow parens |
+| Vue | auto | `eslint-plugin-vue` recommended + SFC block order and script setup conventions |
+| React | auto | `@eslint-react` recommended + React Hooks rules, optional React Refresh |
+| JSON | ✅ | `jsonc` recommended + sorted `package.json` keys and dependencies |
+| YAML | ✅ | `yml` recommended + 2-space indent and single quotes |
+| Markdown | ✅ | Markdown linting, including linting code blocks |
+| Formatters | ❌ | Optional Prettier formatting for CSS and HTML |
+| Gitignore | ✅ | Ignores everything in `.gitignore` plus common build output |
+
+Default ignores include `dist`, `build`, `coverage`, `.next`, `.nuxt`, `.output`, lockfiles, and generated declaration files.
+
+## Options
+
+```ts
+export interface OptionsConfig {
+  typescript?: boolean | OptionsTypeScript
+  vue?: boolean | OptionsVue
+  react?: boolean | OptionsReact
+  json?: boolean
+  yaml?: boolean
+  markdown?: boolean
+  imports?: boolean
+  stylistic?: boolean | OptionsStylistic
+  formatters?: boolean | OptionsFormatters
+  gitignore?: boolean
+  ignores?: string[]
+  overrides?: Record<string, unknown>
+}
+```
+
+### Example: customize style
+
+```ts
+import hafidh from '@hafidh/eslint-config'
+
+export default hafidh({
+  stylistic: {
+    indent: 2,
+    quotes: 'single',
+    semi: false,
+  },
+})
+```
+
+### Example: type-aware rules
+
+Type-aware linting catches things like floating promises and misused async callbacks. It is slower and requires a `tsconfig.json`.
+
+```ts
+import hafidh from '@hafidh/eslint-config'
+
+export default hafidh({
+  typescript: {
+    typeAware: true,
+  },
+})
+```
+
+### Example: Vue and React explicitly
+
+```ts
+import hafidh from '@hafidh/eslint-config'
+
+export default hafidh({
+  vue: true,
+  react: {
+    refresh: 'vite',
+  },
+})
+```
+
+### Example: format CSS and HTML
+
+```ts
+import hafidh from '@hafidh/eslint-config'
+
+export default hafidh({
+  formatters: {
+    css: true,
+    html: true,
+  },
+})
+```
+
+### Example: project-specific overrides
+
+Because the config returns an `eslint-flat-config-utils` composer, you can append or override configs:
+
+```ts
+import hafidh from '@hafidh/eslint-config'
+
+export default hafidh()
+  .override('hafidh/stylistic', {
+    rules: {
+      '@stylistic/semi': ['error', 'always'],
+    },
+  })
+  .append({
+    files: ['**/*.test.ts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+    },
+  })
+```
+
+You can also pass extra configs directly as additional arguments:
+
+```ts
+import hafidh from '@hafidh/eslint-config'
+
+export default hafidh(
+  {},
+  {
+    files: ['**/*.test.ts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+    },
+  },
+)
+```
+
+## Philosophy
+
+This config is intentionally stricter than most starter configs. The goal is not to be clever — it is to make low-effort machine-generated code visible in review:
+
+- `any` is an error, not a warning
+- `@ts-ignore` is banned; `@ts-expect-error` requires a description
+- imports must be ordered and deduplicated
+- `package.json` keys and dependencies are sorted
+- `console.log` produces a warning
+- `TODO`, `FIXME`, `HACK`, and `XXX` produce warnings
+- unused disable directives are errors
+- Vue and React conventions are enforced, not suggested
+
+Disagree with a rule? Override it explicitly. That is the point: every exception should be a conscious decision.
+
+## Development
+
+```bash
+pnpm install
+pnpm dev        # build in watch mode
+pnpm lint       # build + lint this repository
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+## Bahasa Indonesia
+
+Konfigurasi ESLint flat config yang opinionated untuk TypeScript, Vue, React, JSON, YAML, dan Markdown. Dirancang sebagai guardrail ketat untuk **AI-assisted coding** agar kode hasil generator tidak lolos begitu saja.
+
+### Instalasi
+
+```bash
+pnpm add -D eslint @hafidh/eslint-config
+pnpm add -D typescript
+```
+
+### Pemakaian
+
+```js
+// eslint.config.mjs
+import hafidh from '@hafidh/eslint-config'
+
+export default hafidh()
+```
+
+Jalankan dengan:
+
+```bash
+pnpm exec eslint .
+```
+
+### Yang didapat
+
+- JavaScript + TypeScript strict: `any` dilarang, `@ts-ignore` dilarang, import type konsisten, unused variable dicek.
+- Urutan dan duplikasi import dirapikan otomatis.
+- Gaya kode konsisten: 2 spasi, single quote, tanpa semicolon, trailing comma.
+- Vue dan React terdeteksi otomatis, lengkap dengan aturan Hooks dan urutan blok SFC.
+- `package.json` diurutkan, dependency diurutkan alfabetis.
+- YAML dan Markdown ikut dilint, termasuk code block di dokumentasi.
+- Build output dan file hasil generate diabaikan.
+
+### Opsi penting
+
+```ts
+export default hafidh({
+  typescript: {
+    typeAware: true,
+  },
+  vue: true,
+  react: {
+    refresh: 'vite',
+  },
+  formatters: true,
+})
+```
+
+Konsepnya sederhana: semua aturan ketat aktif secara default. Kalau ada yang tidak cocok, override secara eksplisit supaya setiap pengecualian adalah keputusan sadar.
+
+## License
+
+MIT © 2026 Hafidh

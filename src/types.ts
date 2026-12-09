@@ -1,0 +1,155 @@
+import type { Linter } from 'eslint'
+
+export type ConfigItem = Linter.Config
+export type Rules = Linter.RulesRecord
+
+export interface OptionsTypeScript {
+  /**
+   * Enable type-aware rules (e.g. `no-floating-promises`, `no-misused-promises`).
+   * Requires a `tsconfig.json` and adds a noticeable performance cost.
+   *
+   * @default false
+   */
+  typeAware?: boolean
+  /**
+   * Root directory used to resolve `tsconfig.json` when `typeAware` is enabled.
+   *
+   * @default process.cwd()
+   */
+  tsconfigRootDir?: string
+  /**
+   * Extra rules merged on top of the TypeScript rules.
+   */
+  overrides?: Rules
+}
+
+export interface OptionsVue {
+  /**
+   * Extra rules merged on top of the Vue rules.
+   */
+  overrides?: Rules
+}
+
+export interface OptionsReact {
+  /**
+   * Enable `eslint-plugin-react-refresh`.
+   * Set to `'vite'` or `'next'` for framework-specific defaults.
+   *
+   * @default false
+   */
+  refresh?: boolean | 'vite' | 'next'
+  /**
+   * Extra rules merged on top of the React rules.
+   */
+  overrides?: Rules
+}
+
+export interface OptionsStylistic {
+  /**
+   * @default 2
+   */
+  indent?: number
+  /**
+   * @default 'single'
+   */
+  quotes?: 'single' | 'double'
+  /**
+   * @default false
+   */
+  semi?: boolean
+  /**
+   * Extra rules merged on top of the stylistic rules.
+   */
+  overrides?: Rules
+}
+
+export interface OptionsFormatters {
+  /**
+   * Format CSS files with Prettier.
+   *
+   * @default true
+   */
+  css?: boolean
+  /**
+   * Format HTML files with Prettier.
+   *
+   * @default true
+   */
+  html?: boolean
+  /**
+   * Extra Prettier options.
+   */
+  prettierOptions?: Record<string, unknown>
+}
+
+export interface OptionsConfig {
+  /**
+   * Enable TypeScript support. Auto-detected from the project dependencies.
+   */
+  typescript?: boolean | OptionsTypeScript
+  /**
+   * Enable Vue support. Auto-detected from the project dependencies.
+   */
+  vue?: boolean | OptionsVue
+  /**
+   * Enable React support. Auto-detected from the project dependencies.
+   */
+  react?: boolean | OptionsReact
+  /**
+   * Lint JSON/JSONC/JSON5 files and sort `package.json` keys.
+   *
+   * @default true
+   */
+  json?: boolean
+  /**
+   * Lint YAML files.
+   *
+   * @default true
+   */
+  yaml?: boolean
+  /**
+   * Lint Markdown files and their code blocks.
+   *
+   * @default true
+   */
+  markdown?: boolean
+  /**
+   * Enforce import ordering and related rules.
+   *
+   * @default true
+   */
+  imports?: boolean
+  /**
+   * Enforce code style with `@stylistic`.
+   *
+   * @default true
+   */
+  stylistic?: boolean | OptionsStylistic
+  /**
+   * Format non-JS languages (CSS, HTML) with Prettier.
+   *
+   * @default false
+   */
+  formatters?: boolean | OptionsFormatters
+  /**
+   * Respect `.gitignore` files.
+   *
+   * @default true
+   */
+  gitignore?: boolean
+  /**
+   * Additional ignore patterns.
+   */
+  ignores?: string[]
+  /**
+   * Global rule overrides applied after every preset.
+   */
+  overrides?: Rules
+}
+
+export type MaybeConfig = ConfigItem | false | null | undefined
+
+export type UserConfig =
+  | MaybeConfig
+  | MaybeConfig[]
+  | Promise<MaybeConfig | MaybeConfig[]>
