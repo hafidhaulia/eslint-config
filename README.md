@@ -4,8 +4,6 @@ Opinionated ESLint flat config for TypeScript, Vue, React, JSON, YAML, and Markd
 
 Built as a strict baseline for **AI-assisted ("vibe") coding**: the rules are tuned to catch the shortcuts coding agents love — `any`, `@ts-ignore`, unsorted imports, floating promises, sloppy diffs, and noisy console output.
 
-Inspired by [`@antfu/eslint-config`](https://github.com/antfu/eslint-config).
-
 ## Requirements
 
 - Node.js `^20.19.0 || ^22.13.0 || >=24`
