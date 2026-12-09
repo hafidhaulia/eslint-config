@@ -39,6 +39,57 @@ describe('hafidh', () => {
     expect(ruleIds(result)).toContain('@stylistic/semi')
   })
 
+  it('lints reactlynx with the official hooks setup', async () => {
+    const result = await lint(
+      [
+        'import { useState } from \'@lynx-js/react\'',
+        '',
+        'export function App({ items }: { items: string[] }) {',
+        '  if (!items.length) return null',
+        '  const [count] = useState(0)',
+        '  return (',
+        '    <view>',
+        '      {items.map((item, index) => (',
+        '        <text key={index}>{item}{count}</text>',
+        '      ))}',
+        '    </view>',
+        '  )',
+        '}',
+        '',
+      ].join('\n'),
+      'src/App.tsx',
+      { reactlynx: true },
+    )
+
+    expect(ruleIds(result)).toContain('react-hooks/rules-of-hooks')
+    expect(ruleIds(result)).not.toContain('@eslint-react/no-array-index-key')
+  })
+
+  it('does not flag plain TypeScript modules in reactlynx', async () => {
+    const result = await lint(
+      'export const answer = 42\n',
+      'src/answer.ts',
+      { reactlynx: true },
+    )
+
+    expect(result.messages).toEqual([])
+  })
+
+  it('rejects react-dom imports in reactlynx', async () => {
+    const result = await lint(
+      [
+        'import { createPortal } from \'react-dom\'',
+        '',
+        'export const portal = createPortal',
+        '',
+      ].join('\n'),
+      'src/portal.tsx',
+      { reactlynx: true },
+    )
+
+    expect(ruleIds(result)).toContain('no-restricted-imports')
+  })
+
   it('rejects explicit any', async () => {
     const result = await lint(
       'export function identity(value: any) {\n  return value\n}\n',

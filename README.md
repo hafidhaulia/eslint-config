@@ -45,7 +45,8 @@ The config auto-detects installed frameworks:
 
 - `typescript` enables TypeScript rules
 - `vue` or `nuxt` enables Vue rules
-- `react` enables React rules (also detects `@lynx-js/react` / ReactLynx)
+- `react` enables React rules
+- `@lynx-js/react` enables the separate ReactLynx preset
 
 You can always override detection explicitly.
 
@@ -59,6 +60,7 @@ You can always override detection explicitly.
 | Stylistic | ✅ | 2-space indent, single quotes, no semicolons, trailing commas, always arrow parens |
 | Vue | auto | `eslint-plugin-vue` recommended + SFC block order and script setup conventions |
 | React | auto | `@eslint-react` recommended + React Hooks rules, optional React Refresh |
+| ReactLynx | auto | Official ReactLynx setup: `react-hooks` recommended-latest + `react-refresh`, no `@eslint-react` |
 | JSON | ✅ | `jsonc` recommended + sorted `package.json` keys and dependencies |
 | YAML | ✅ | `yml` recommended + 2-space indent and single quotes |
 | Markdown | ✅ | Markdown linting, including linting code blocks |
@@ -74,6 +76,7 @@ export interface OptionsConfig {
   typescript?: boolean | OptionsTypeScript
   vue?: boolean | OptionsVue
   react?: boolean | OptionsReact
+  reactlynx?: boolean | OptionsReactLynx
   json?: boolean
   yaml?: boolean
   markdown?: boolean
@@ -126,6 +129,25 @@ export default hafidh({
   },
 })
 ```
+
+### Example: ReactLynx
+
+ReactLynx is detected from `@lynx-js/react` and gets its own preset. It follows the official `create-lynx` ESLint template instead of the web React preset:
+
+- `react-hooks` with `recommended-latest`
+- `react-refresh` recommended config
+- no `@eslint-react` rules, because they are unaware of Lynx custom elements such as `<view>` and `<text>`
+- `react-dom` imports are rejected
+
+```ts
+import hafidh from '@hafidh/eslint-config'
+
+export default hafidh({
+  reactlynx: true,
+})
+```
+
+If a project contains both `react` and `@lynx-js/react`, ReactLynx wins auto-detection. Pass `react: true` as well if you really want both presets.
 
 ### Example: format CSS and HTML
 
@@ -235,6 +257,7 @@ pnpm exec eslint .
 - Urutan dan duplikasi import dirapikan otomatis.
 - Gaya kode konsisten: 2 spasi, single quote, tanpa semicolon, trailing comma.
 - Vue dan React terdeteksi otomatis, lengkap dengan aturan Hooks dan urutan blok SFC.
+- ReactLynx (`@lynx-js/react`) memakai preset terpisah sesuai rekomendasi resmi `create-lynx`: `react-hooks` + `react-refresh`, tanpa `@eslint-react`.
 - `package.json` diurutkan, dependency diurutkan alfabetis.
 - YAML dan Markdown ikut dilint, termasuk code block di dokumentasi.
 - Build output dan file hasil generate diabaikan.

@@ -9,6 +9,7 @@ import {
   json,
   markdownConfig,
   reactConfig,
+  reactLynxConfig,
   stylisticConfig,
   typescript,
   vueConfig,
@@ -37,7 +38,8 @@ export function hafidh(
 
   const typescriptEnabled = options.typescript ?? isPackageExists('typescript')
   const vueEnabled = options.vue ?? (isPackageExists('vue') || isPackageExists('nuxt'))
-  const reactEnabled = options.react ?? (isPackageExists('react') || isPackageExists('@lynx-js/react'))
+  const reactLynxEnabled = options.reactlynx ?? isPackageExists('@lynx-js/react')
+  const reactEnabled = options.react ?? (!reactLynxEnabled && isPackageExists('react'))
 
   const stylisticOptions = getOptions(options.stylistic)
   const indent = stylisticOptions.indent ?? 2
@@ -79,6 +81,10 @@ export function hafidh(
         typescript: Boolean(typescriptEnabled),
       }),
     )
+  }
+
+  if (reactLynxEnabled) {
+    configs.push(...reactLynxConfig(getOptions(reactLynxEnabled)))
   }
 
   if (options.json !== false) {

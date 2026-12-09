@@ -44,6 +44,25 @@ export interface OptionsReact {
   overrides?: Rules
 }
 
+export interface OptionsReactLynx {
+  /**
+   * Enable `eslint-plugin-react-refresh`.
+   *
+   * @default true
+   */
+  refresh?: boolean
+  /**
+   * Disallow importing from `react-dom`, which is not supported by ReactLynx.
+   *
+   * @default true
+   */
+  restrictReactDom?: boolean
+  /**
+   * Extra rules merged on top of the ReactLynx rules.
+   */
+  overrides?: Rules
+}
+
 export interface OptionsStylistic {
   /**
    * @default 2
@@ -95,6 +114,14 @@ export interface OptionsConfig {
    * Enable React support. Auto-detected from the project dependencies.
    */
   react?: boolean | OptionsReact
+  /**
+   * Enable ReactLynx support. Auto-detected from `@lynx-js/react`.
+   *
+   * Uses the official ReactLynx ESLint setup (`react-hooks` +
+   * `react-refresh`) instead of `@eslint-react`, which is unaware of
+   * Lynx's custom elements.
+   */
+  reactlynx?: boolean | OptionsReactLynx
   /**
    * Lint JSON/JSONC/JSON5 files and sort `package.json` keys.
    *
