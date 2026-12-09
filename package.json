@@ -51,9 +51,13 @@
   },
   "peerDependencies": {
     "eslint": "^9.38.0 || ^10.0.0",
+    "eslint-plugin-format": ">=2.0.0",
     "typescript": ">=4.8.4 <6.1.0"
   },
   "peerDependenciesMeta": {
+    "eslint-plugin-format": {
+      "optional": true
+    },
     "typescript": {
       "optional": true
     }
@@ -66,7 +70,6 @@
     "eslint-config-flat-gitignore": "^2.4.0",
     "eslint-flat-config-utils": "^3.2.0",
     "eslint-import-resolver-typescript": "^4.4.6",
-    "eslint-plugin-format": "^2.0.1",
     "eslint-plugin-import-x": "^4.19.0",
     "eslint-plugin-jsonc": "^3.4.2",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -84,6 +87,7 @@
     "@types/node": "^26.6.11",
     "bumpp": "^12.3.0",
     "eslint": "^10.16.0",
+    "eslint-plugin-format": "^2.0.1",
     "tsdown": "^0.23.9",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"

@@ -23,6 +23,12 @@ If you use TypeScript, make sure it is installed in your project:
 pnpm add -D typescript
 ```
 
+The `formatters` preset is optional and loaded lazily. Enable it only if you need CSS/HTML formatting:
+
+```bash
+pnpm add -D eslint-plugin-format
+```
+
 ## Usage
 
 Create `eslint.config.mjs` in the project root:
@@ -62,7 +68,7 @@ You can always override detection explicitly.
 | JSON | ✅ | `jsonc` recommended + sorted `package.json` keys and dependencies |
 | YAML | ✅ | `yml` recommended + 2-space indent and single quotes |
 | Markdown | ✅ | Markdown linting, including linting code blocks |
-| Formatters | ❌ | Optional Prettier formatting for CSS and HTML |
+| Formatters | ❌ | Optional Prettier formatting for CSS and HTML (requires `eslint-plugin-format`) |
 | Gitignore | ✅ | Ignores everything in `.gitignore` plus common build output |
 
 Default ignores include `dist`, `build`, `coverage`, `.next`, `.nuxt`, `.output`, lockfiles, and generated declaration files.
@@ -149,6 +155,14 @@ If a project contains both `react` and `@lynx-js/react`, ReactLynx wins auto-det
 
 ### Example: format CSS and HTML
 
+Install the optional peer first:
+
+```bash
+pnpm add -D eslint-plugin-format
+```
+
+Then enable the preset. It is loaded only when enabled.
+
 ```ts
 import hafidh from '@hafidh/eslint-config'
 
@@ -211,6 +225,14 @@ This config is intentionally stricter than most starter configs. The goal is not
 - Vue and React conventions are enforced, not suggested
 
 Disagree with a rule? Override it explicitly. That is the point: every exception should be a conscious decision.
+
+## Dependency security
+
+The default install keeps a relatively small dependency surface. Framework plugins are bundled, while `formatters` is an optional peer and is loaded lazily.
+
+At the time of writing, `pnpm audit` reports one low-severity advisory inherited from the Markdown toolchain (`@eslint/markdown` → `katex`, math parsing only). There is no upstream fix yet.
+
+The optional `formatters` preset currently pulls `eslint-plugin-format` → `oxfmt` → `tinypool@2.1.0`, which has a critical advisory. Keep the preset disabled unless you need CSS/HTML formatting, or add a package-manager override for `tinypool` until `eslint-plugin-format` updates its dependency.
 
 ## Development
 
@@ -276,6 +298,10 @@ export default hafidh({
 ```
 
 Konsepnya sederhana: semua aturan ketat aktif secara default. Kalau ada yang tidak cocok, override secara eksplisit supaya setiap pengecualian adalah keputusan sadar.
+
+### Catatan keamanan dependency
+
+Install default hanya membawa satu advisory low dari `@eslint/markdown` → `katex` (khusus parsing math, belum ada fix upstream). Preset `formatters` bersifat opsional; saat ini rantai `eslint-plugin-format` → `oxfmt` → `tinypool@2.1.0` punya advisory critical, jadi aktifkan hanya jika perlu atau tambahkan override `tinypool` di project.
 
 ## License
 

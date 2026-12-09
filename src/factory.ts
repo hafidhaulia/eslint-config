@@ -34,7 +34,7 @@ export function hafidh(
   options: OptionsConfig = {},
   ...userConfigs: UserConfig[]
 ): FlatConfigComposer {
-  const configs: ConfigItem[] = []
+  const configs: (ConfigItem | Promise<ConfigItem[]>)[] = []
 
   const typescriptEnabled = options.typescript ?? isPackageExists('typescript')
   const vueEnabled = options.vue ?? (isPackageExists('vue') || isPackageExists('nuxt'))
@@ -101,7 +101,7 @@ export function hafidh(
 
   if (options.formatters) {
     configs.push(
-      ...formatters({
+      formatters({
         ...getOptions(options.formatters),
         indent,
       }),

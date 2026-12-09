@@ -1,12 +1,23 @@
-import format from 'eslint-plugin-format'
-
 import type { ConfigItem, OptionsFormatters } from '../types'
 
 export interface FormatterOptions extends OptionsFormatters {
   indent?: number
 }
 
-export function formatters(options: boolean | FormatterOptions = {}): ConfigItem[] {
+async function loadFormat() {
+  try {
+    return (await import('eslint-plugin-format')).default
+  } catch {
+    throw new Error(
+      '`eslint-plugin-format` is required to use the `formatters` preset. '
+      + 'Install it with `pnpm add -D eslint-plugin-format`.',
+    )
+  }
+}
+
+export async function formatters(options: boolean | FormatterOptions = {}): Promise<ConfigItem[]> {
+  const format = await loadFormat()
+
   const resolved: FormatterOptions = typeof options === 'boolean' ? {} : options
   const configs: ConfigItem[] = []
 
