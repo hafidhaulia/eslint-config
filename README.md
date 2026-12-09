@@ -45,7 +45,7 @@ The config auto-detects installed frameworks:
 
 - `typescript` enables TypeScript rules
 - `vue` or `nuxt` enables Vue rules
-- `react` enables React rules
+- `react` enables React rules (also detects `@lynx-js/react` / ReactLynx)
 
 You can always override detection explicitly.
 

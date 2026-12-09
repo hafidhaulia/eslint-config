@@ -37,7 +37,7 @@ export function hafidh(
 
   const typescriptEnabled = options.typescript ?? isPackageExists('typescript')
   const vueEnabled = options.vue ?? (isPackageExists('vue') || isPackageExists('nuxt'))
-  const reactEnabled = options.react ?? isPackageExists('react')
+  const reactEnabled = options.react ?? (isPackageExists('react') || isPackageExists('@lynx-js/react'))
 
   const stylisticOptions = getOptions(options.stylistic)
   const indent = stylisticOptions.indent ?? 2
