@@ -103,6 +103,35 @@ Run lint in CI before tests:
 
 For strict repositories, use `eslint . --max-warnings 0` if warnings should block merges.
 
+### Run on git commit (optional)
+
+Halint is a regular ESLint config, so it does not install Git hooks by itself. Use `lint-staged` with a hook manager such as `simple-git-hooks`:
+
+```bash
+pnpm add -D simple-git-hooks lint-staged
+```
+
+```json
+{
+  "scripts": {
+    "prepare": "simple-git-hooks"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "pnpm lint-staged"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,vue}": "eslint --fix",
+    "*.{json,jsonc,json5,yml,yaml,md}": "eslint --fix"
+  }
+}
+```
+
+Run `pnpm prepare` once to install the hook. After that, staged files are linted and auto-fixed before every commit.
+
+Use `eslint --fix --max-warnings=0` if warnings such as `console.log` or TODO comments should block commits. If you enable the `formatters` preset, add `*.{css,html}` too.
+
+Only staged files are linted, so commits stay fast. Keep the full `pnpm lint` command in CI.
+
 ### Migrating an existing project
 
 - Remove legacy `.eslintrc.*` files and the `eslintConfig` field in `package.json`. ESLint 10 only reads flat config.
@@ -364,6 +393,14 @@ pnpm lint:fix
 ```
 
 Untuk editor, install extension ESLint. VS Code dan JetBrains akan membaca `eslint.config.mjs` otomatis. Di CI, jalankan `pnpm install --frozen-lockfile` lalu `pnpm lint` sebelum test.
+
+Untuk otomatis jalan saat git commit, gunakan `simple-git-hooks` + `lint-staged`:
+
+```bash
+pnpm add -D simple-git-hooks lint-staged
+```
+
+Lalu set `"prepare": "simple-git-hooks"`, hook `"pre-commit": "pnpm lint-staged"`, dan pattern `lint-staged` untuk file JS/TS/Vue/JSON/YAML/Markdown dengan command `eslint --fix`. Jalankan `pnpm prepare` sekali untuk memasang hook. Detail contohnya ada di bagian **Run on git commit** di atas.
 
 Kalau memigrasikan project lama: hapus `.eslintrc.*` dan field `eslintConfig` di `package.json`, pakai `eslint.config.mjs`, lalu jalankan `pnpm lint:fix` sekali dan review diff-nya.
 
