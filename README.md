@@ -6,7 +6,7 @@ Built as a strict baseline for **AI-assisted ("vibe") coding**: the rules are tu
 
 ## Requirements
 
-- Node.js `^20.19.0 || ^22.13.0 || >=24`
+- Node.js `>=24` (tested on Node 24 LTS and Node 26 LTS)
 - ESLint `^9.38.0` or `^10.0.0`
 - TypeScript is optional, but required for TypeScript rules
 - pnpm (recommended)
@@ -237,6 +237,7 @@ The optional `formatters` preset currently pulls `eslint-plugin-format` → `oxf
 ## Development
 
 ```bash
+nvm use         # Node 26, see .nvmrc
 pnpm install
 pnpm dev        # build in watch mode
 pnpm lint       # build + lint this repository
