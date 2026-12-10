@@ -42,6 +42,7 @@ export function hafidh(
   const reactEnabled = options.react ?? (!reactLynxEnabled && isPackageExists('react'))
 
   const stylisticOptions = getOptions(options.stylistic)
+  const typescriptOptions = getOptions(typescriptEnabled)
   const indent = stylisticOptions.indent ?? 2
 
   configs.push(
@@ -54,7 +55,7 @@ export function hafidh(
   configs.push(...javascript())
 
   if (typescriptEnabled) {
-    configs.push(...typescript(getOptions(typescriptEnabled)))
+    configs.push(...typescript(typescriptOptions))
   }
 
   if (options.imports !== false) {
@@ -78,6 +79,7 @@ export function hafidh(
     configs.push(
       ...reactConfig({
         ...getOptions(reactEnabled),
+        typeAware: Boolean(typescriptOptions.typeAware),
         typescript: Boolean(typescriptEnabled),
       }),
     )

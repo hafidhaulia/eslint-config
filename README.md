@@ -63,7 +63,7 @@ You can always override detection explicitly.
 | Imports | ✅ | Import ordering, grouping, deduplication, and newline rules |
 | Stylistic | ✅ | 2-space indent, single quotes, no semicolons, trailing commas, always arrow parens |
 | Vue | auto | `eslint-plugin-vue` recommended + SFC block order and script setup conventions |
-| React | auto | `@eslint-react` recommended + React Hooks rules, optional React Refresh |
+| React | auto | `@eslint-react` recommended + official `react-hooks` compiler rules, optional React Refresh; type-aware adds `no-leaked-conditional-rendering` |
 | ReactLynx | auto | Official ReactLynx setup: `react-hooks` recommended-latest + `react-refresh`, no `@eslint-react` |
 | JSON | ✅ | `jsonc` recommended + sorted `package.json` keys and dependencies |
 | YAML | ✅ | `yml` recommended + 2-space indent and single quotes |

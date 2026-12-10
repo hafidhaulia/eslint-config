@@ -159,6 +159,26 @@ describe('hafidh', () => {
     )
 
     expect(ruleIds(result)).toContain('react-hooks/rules-of-hooks')
+    expect(ruleIds(result)).not.toContain('@eslint-react/rules-of-hooks')
+  })
+
+  it('lints hooks in plain TypeScript modules', async () => {
+    const result = await lint(
+      [
+        'import { useState } from \'react\'',
+        '',
+        'export function useCounter(visible: boolean) {',
+        '  if (!visible) return 0',
+        '  const [count] = useState(0)',
+        '  return count',
+        '}',
+        '',
+      ].join('\n'),
+      'src/useCounter.ts',
+      { react: true },
+    )
+
+    expect(ruleIds(result)).toContain('react-hooks/rules-of-hooks')
   })
 
   it('sorts package.json keys', async () => {
