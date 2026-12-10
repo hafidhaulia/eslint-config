@@ -1,7 +1,7 @@
 import { type ESLint, ESLint as ESLintClass } from 'eslint'
 import { describe, expect, it } from 'vitest'
 
-import hafidh, { type OptionsConfig } from '../src'
+import halint, { type OptionsConfig } from '../src'
 
 async function lint(
   code: string,
@@ -10,7 +10,7 @@ async function lint(
 ): Promise<ESLint.LintResult> {
   const eslint = new ESLintClass({
     overrideConfigFile: true,
-    overrideConfig: await hafidh({
+    overrideConfig: await halint({
       gitignore: false,
       ...options,
     }),
@@ -31,7 +31,7 @@ function ruleIds(result: ESLint.LintResult): string[] {
     .filter((ruleId): ruleId is string => Boolean(ruleId))
 }
 
-describe('hafidh', () => {
+describe('halint', () => {
   it('enforces the stylistic defaults', async () => {
     const result = await lint('const answer = "42";\n', 'src/answer.ts')
 
@@ -217,7 +217,7 @@ describe('hafidh', () => {
   it('ignores build output', async () => {
     const eslint = new ESLintClass({
       overrideConfigFile: true,
-      overrideConfig: await hafidh({ gitignore: false }),
+      overrideConfig: await halint({ gitignore: false }),
     })
 
     await expect(eslint.isPathIgnored('dist/index.js')).resolves.toBe(true)

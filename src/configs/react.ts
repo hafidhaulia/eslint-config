@@ -17,19 +17,19 @@ export function reactConfig(options: ReactOptions = {}): ConfigItem[] {
   const configs: ConfigItem[] = [
     {
       ...recommended,
-      name: 'hafidh/react',
+      name: 'halint/react',
       files: GLOB_SRC,
     },
     {
       ...reactHooks.configs.flat.recommended,
-      name: 'hafidh/react/hooks',
+      name: 'halint/react/hooks',
       files: GLOB_SRC,
     },
   ]
 
   if (options.typeAware) {
     configs.push({
-      name: 'hafidh/react/type-aware',
+      name: 'halint/react/type-aware',
       files: GLOB_TS_ALL,
       rules: {
         '@eslint-react/no-leaked-conditional-rendering': 'error',
@@ -38,7 +38,7 @@ export function reactConfig(options: ReactOptions = {}): ConfigItem[] {
   }
 
   configs.push({
-    name: 'hafidh/react/rules',
+    name: 'halint/react/rules',
     files: GLOB_SRC,
     rules: {
       // Covered by eslint-plugin-react-hooks (official React Compiler rules).
@@ -62,7 +62,7 @@ export function reactConfig(options: ReactOptions = {}): ConfigItem[] {
 
     configs.push({
       ...refreshConfig,
-      name: 'hafidh/react/refresh',
+      name: 'halint/react/refresh',
       files: GLOB_SRC,
     })
   }

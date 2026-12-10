@@ -1,5 +1,5 @@
-import hafidh from './dist/index.mjs'
+import halint from './dist/index.mjs'
 
-export default hafidh({
+export default halint({
   formatters: true,
 })

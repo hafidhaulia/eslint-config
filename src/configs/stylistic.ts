@@ -17,7 +17,7 @@ export function stylisticConfig(options: OptionsStylistic = {}): ConfigItem[] {
   return [
     {
       ...config,
-      name: 'hafidh/stylistic',
+      name: 'halint/stylistic',
       files: [...GLOB_SRC, ...GLOB_VUE],
       rules: {
         ...config.rules,

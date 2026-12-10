@@ -11,7 +11,7 @@ export function imports(): ConfigItem[] {
   return [
     {
       ...recommended,
-      name: 'hafidh/imports',
+      name: 'halint/imports',
       files: [...GLOB_SRC, ...GLOB_VUE],
       settings: {
         ...typescriptSettings,

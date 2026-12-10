@@ -36,14 +36,14 @@ export function ignores(options: IgnoreOptions = {}): ConfigItem[] {
   if (options.gitignore !== false) {
     configs.push(
       gitignore({
-        name: 'hafidh/gitignore',
+        name: 'halint/gitignore',
         strict: false,
       }),
     )
   }
 
   configs.push({
-    name: 'hafidh/ignores',
+    name: 'halint/ignores',
     ignores: [...DEFAULT_IGNORES, ...(options.ignores ?? [])],
   })
 

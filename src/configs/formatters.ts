@@ -23,7 +23,7 @@ export async function formatters(options: boolean | FormatterOptions = {}): Prom
 
   if (resolved.css !== false) {
     configs.push({
-      name: 'hafidh/formatters/css',
+      name: 'halint/formatters/css',
       files: ['**/*.css'],
       languageOptions: {
         parser: format.parserPlain,
@@ -46,7 +46,7 @@ export async function formatters(options: boolean | FormatterOptions = {}): Prom
 
   if (resolved.html !== false) {
     configs.push({
-      name: 'hafidh/formatters/html',
+      name: 'halint/formatters/html',
       files: ['**/*.html'],
       languageOptions: {
         parser: format.parserPlain,

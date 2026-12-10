@@ -34,7 +34,7 @@ export function json(): ConfigItem[] {
   return [
     ...jsonc.configs['flat/recommended-with-jsonc'],
     {
-      name: 'hafidh/json/package-json',
+      name: 'halint/json/package-json',
       files: ['**/package.json'],
       rules: {
         'jsonc/sort-keys': [

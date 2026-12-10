@@ -12,7 +12,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
   const configs: ConfigItem[] = [
     {
       ...base,
-      name: 'hafidh/typescript/parser',
+      name: 'halint/typescript/parser',
       files: GLOB_TS_ALL,
       languageOptions: {
         ...base.languageOptions,
@@ -27,7 +27,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
     },
     {
       ...recommended,
-      name: 'hafidh/typescript',
+      name: 'halint/typescript',
       files: [...GLOB_TS_ALL, ...GLOB_VUE],
       plugins: {
         '@typescript-eslint': tseslint.plugin,
@@ -82,7 +82,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       },
     },
     {
-      name: 'hafidh/typescript/declarations',
+      name: 'halint/typescript/declarations',
       files: ['**/*.d.ts', '**/*.d.mts', '**/*.d.cts'],
       rules: {
         '@typescript-eslint/no-empty-object-type': 'off',
@@ -94,7 +94,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
 
   if (options.typeAware) {
     configs.push({
-      name: 'hafidh/typescript/type-aware',
+      name: 'halint/typescript/type-aware',
       files: GLOB_TS_ALL,
       languageOptions: {
         parserOptions: {

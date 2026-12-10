@@ -8,7 +8,7 @@ export function yaml(): ConfigItem[] {
   return [
     ...yml.configs['flat/recommended'],
     {
-      name: 'hafidh/yaml',
+      name: 'halint/yaml',
       files: GLOB_YAML,
       rules: {
         'yml/indent': ['error', 2],

@@ -25,12 +25,12 @@ import type { ConfigItem, OptionsConfig, UserConfig } from './types'
  * @example
  * ```ts
  * // eslint.config.mjs
- * import hafidh from '@hafidh/eslint-config'
+ * import halint from '@hafidh/eslint'
  *
- * export default hafidh()
+ * export default halint()
  * ```
  */
-export function hafidh(
+export function halint(
   options: OptionsConfig = {},
   ...userConfigs: UserConfig[]
 ): FlatConfigComposer {
@@ -112,7 +112,7 @@ export function hafidh(
 
   if (options.overrides) {
     configs.push({
-      name: 'hafidh/overrides',
+      name: 'halint/overrides',
       rules: options.overrides,
     })
   }
@@ -120,4 +120,4 @@ export function hafidh(
   return composer(...configs, ...userConfigs)
 }
 
-export default hafidh
+export default halint

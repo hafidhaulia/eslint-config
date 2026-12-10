@@ -1,3 +1,3 @@
-export { hafidh } from './factory'
-export { hafidh as default } from './factory'
+export { halint } from './factory'
+export { halint as default } from './factory'
 export * from './types'

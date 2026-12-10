@@ -13,11 +13,11 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
   return [
     {
       ...js.configs.recommended,
-      name: 'hafidh/javascript/recommended',
+      name: 'halint/javascript/recommended',
       files: [...GLOB_SRC, ...GLOB_VUE],
     },
     {
-      name: 'hafidh/javascript',
+      name: 'halint/javascript',
       files: [...GLOB_SRC, ...GLOB_VUE],
       languageOptions: {
         ecmaVersion: 'latest',

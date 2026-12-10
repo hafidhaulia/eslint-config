@@ -1,6 +1,6 @@
-# @hafidh/eslint-config
+# Halint
 
-Opinionated ESLint flat config for TypeScript, Vue, React, JSON, YAML, and Markdown.
+Opinionated ESLint flat config for TypeScript, Vue, React, JSON, YAML, and Markdown. Published as [`@hafidh/eslint`](https://www.npmjs.com/package/@hafidh/eslint).
 
 Built as a strict baseline for **AI-assisted ("vibe") coding**: the rules are tuned to catch the shortcuts coding agents love — `any`, `@ts-ignore`, unsorted imports, floating promises, sloppy diffs, and noisy console output.
 
@@ -14,7 +14,7 @@ Built as a strict baseline for **AI-assisted ("vibe") coding**: the rules are tu
 ## Installation
 
 ```bash
-pnpm add -D eslint @hafidh/eslint-config
+pnpm add -D eslint @hafidh/eslint
 ```
 
 If you use TypeScript, make sure it is installed in your project:
@@ -34,9 +34,9 @@ pnpm add -D eslint-plugin-format
 Create `eslint.config.mjs` in the project root:
 
 ```js
-import hafidh from '@hafidh/eslint-config'
+import halint from '@hafidh/eslint'
 
-export default hafidh()
+export default halint()
 ```
 
 Then run ESLint:
@@ -96,9 +96,9 @@ export interface OptionsConfig {
 ### Example: customize style
 
 ```ts
-import hafidh from '@hafidh/eslint-config'
+import halint from '@hafidh/eslint'
 
-export default hafidh({
+export default halint({
   stylistic: {
     indent: 2,
     quotes: 'single',
@@ -112,9 +112,9 @@ export default hafidh({
 Type-aware linting catches things like floating promises and misused async callbacks. It is slower and requires a `tsconfig.json`.
 
 ```ts
-import hafidh from '@hafidh/eslint-config'
+import halint from '@hafidh/eslint'
 
-export default hafidh({
+export default halint({
   typescript: {
     typeAware: true,
   },
@@ -124,9 +124,9 @@ export default hafidh({
 ### Example: Vue and React explicitly
 
 ```ts
-import hafidh from '@hafidh/eslint-config'
+import halint from '@hafidh/eslint'
 
-export default hafidh({
+export default halint({
   vue: true,
   react: {
     refresh: 'vite',
@@ -144,9 +144,9 @@ ReactLynx is detected from `@lynx-js/react` and gets its own preset. It follows 
 - `react-dom` imports are rejected
 
 ```ts
-import hafidh from '@hafidh/eslint-config'
+import halint from '@hafidh/eslint'
 
-export default hafidh({
+export default halint({
   reactlynx: true,
 })
 ```
@@ -164,9 +164,9 @@ pnpm add -D eslint-plugin-format
 Then enable the preset. It is loaded only when enabled.
 
 ```ts
-import hafidh from '@hafidh/eslint-config'
+import halint from '@hafidh/eslint'
 
-export default hafidh({
+export default halint({
   formatters: {
     css: true,
     html: true,
@@ -179,10 +179,10 @@ export default hafidh({
 Because the config returns an `eslint-flat-config-utils` composer, you can append or override configs:
 
 ```ts
-import hafidh from '@hafidh/eslint-config'
+import halint from '@hafidh/eslint'
 
-export default hafidh()
-  .override('hafidh/stylistic', {
+export default halint()
+  .override('halint/stylistic', {
     rules: {
       '@stylistic/semi': ['error', 'always'],
     },
@@ -198,9 +198,9 @@ export default hafidh()
 You can also pass extra configs directly as additional arguments:
 
 ```ts
-import hafidh from '@hafidh/eslint-config'
+import halint from '@hafidh/eslint'
 
-export default hafidh(
+export default halint(
   {},
   {
     files: ['**/*.test.ts'],
@@ -253,7 +253,7 @@ Konfigurasi ESLint flat config yang opinionated untuk TypeScript, Vue, React, JS
 ### Instalasi
 
 ```bash
-pnpm add -D eslint @hafidh/eslint-config
+pnpm add -D eslint @hafidh/eslint
 pnpm add -D typescript
 ```
 
@@ -261,9 +261,9 @@ pnpm add -D typescript
 
 ```js
 // eslint.config.mjs
-import hafidh from '@hafidh/eslint-config'
+import halint from '@hafidh/eslint'
 
-export default hafidh()
+export default halint()
 ```
 
 Jalankan dengan:
@@ -286,7 +286,7 @@ pnpm exec eslint .
 ### Opsi penting
 
 ```ts
-export default hafidh({
+export default halint({
   typescript: {
     typeAware: true,
   },

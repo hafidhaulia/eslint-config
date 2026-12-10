@@ -14,7 +14,7 @@ export function vueConfig(options: VueOptions = {}): ConfigItem[] {
   const configs: ConfigItem[] = [
     ...vue.configs['flat/recommended'],
     {
-      name: 'hafidh/vue/parser',
+      name: 'halint/vue/parser',
       files: GLOB_VUE,
       languageOptions: {
         parser: vueParser,
@@ -31,7 +31,7 @@ export function vueConfig(options: VueOptions = {}): ConfigItem[] {
       },
     },
     {
-      name: 'hafidh/vue/rules',
+      name: 'halint/vue/rules',
       files: GLOB_VUE,
       rules: {
         'vue/block-order': ['error', { order: ['script', 'template', 'style'] }],

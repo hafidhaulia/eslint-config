@@ -17,7 +17,7 @@ export function reactLynxConfig(options: OptionsReactLynx = {}): ConfigItem[] {
   const configs: ConfigItem[] = [
     {
       ...reactHooks.configs.flat['recommended-latest'],
-      name: 'hafidh/reactlynx/hooks',
+      name: 'halint/reactlynx/hooks',
       files: GLOB_SRC,
     },
   ]
@@ -25,13 +25,13 @@ export function reactLynxConfig(options: OptionsReactLynx = {}): ConfigItem[] {
   if (options.refresh !== false) {
     configs.push({
       ...reactRefresh.configs.recommended,
-      name: 'hafidh/reactlynx/refresh',
+      name: 'halint/reactlynx/refresh',
       files: GLOB_SRC,
     })
   }
 
   configs.push({
-    name: 'hafidh/reactlynx',
+    name: 'halint/reactlynx',
     files: GLOB_SRC,
     languageOptions: {
       parserOptions: {
