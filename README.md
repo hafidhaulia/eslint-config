@@ -54,6 +54,77 @@ The config auto-detects installed frameworks:
 
 You can always override detection explicitly.
 
+## Integration
+
+### Add lint scripts
+
+Add scripts to your `package.json` so the whole team uses the same commands:
+
+```json
+{
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  }
+}
+```
+
+Then run:
+
+```bash
+pnpm lint
+pnpm lint:fix
+```
+
+`lint:fix` applies safe fixes such as import order, quotes, semicolons, and `package.json` sorting. Review the diff before committing.
+
+### Editor integration
+
+Install the ESLint extension for your editor. VS Code and JetBrains pick up `eslint.config.mjs` automatically through their ESLint integrations.
+
+Optional VS Code save-on-save:
+
+```json
+{
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  }
+}
+```
+
+### CI integration
+
+Run lint in CI before tests:
+
+```yaml
+- run: pnpm install --frozen-lockfile
+- run: pnpm lint
+```
+
+For strict repositories, use `eslint . --max-warnings 0` if warnings should block merges.
+
+### Migrating an existing project
+
+- Remove legacy `.eslintrc.*` files and the `eslintConfig` field in `package.json`. ESLint 10 only reads flat config.
+- Use `eslint.config.mjs`, or `eslint.config.js` in a package with `"type": "module"`.
+- Remove old shareable configs and plugins that Halint already covers.
+- Keep project-specific rules in an extra config argument instead of layering another shareable config.
+- Run `pnpm lint:fix` once and review the diff.
+
+```ts
+import halint from '@hafidh/eslint'
+
+export default halint(
+  {},
+  {
+    files: ['**/*.test.ts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+    },
+  },
+)
+```
+
 ## What is included
 
 | Preset | Default | What it does |
@@ -271,6 +342,30 @@ Jalankan dengan:
 ```bash
 pnpm exec eslint .
 ```
+
+### Integrasi
+
+Tambahkan script di `package.json`:
+
+```json
+{
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  }
+}
+```
+
+Lalu jalankan:
+
+```bash
+pnpm lint
+pnpm lint:fix
+```
+
+Untuk editor, install extension ESLint. VS Code dan JetBrains akan membaca `eslint.config.mjs` otomatis. Di CI, jalankan `pnpm install --frozen-lockfile` lalu `pnpm lint` sebelum test.
+
+Kalau memigrasikan project lama: hapus `.eslintrc.*` dan field `eslintConfig` di `package.json`, pakai `eslint.config.mjs`, lalu jalankan `pnpm lint:fix` sekali dan review diff-nya.
 
 ### Yang didapat
 
