@@ -15,6 +15,7 @@ import {
   vueConfig,
   yaml,
 } from './configs'
+import { installGitHook } from './git-hook'
 import { getOptions } from './utils'
 
 import type { ConfigItem, OptionsConfig, UserConfig } from './types'
@@ -115,6 +116,10 @@ export function halint(
       name: 'halint/overrides',
       rules: options.overrides,
     })
+  }
+
+  if (options.gitHook) {
+    installGitHook(getOptions(options.gitHook))
   }
 
   return composer(...configs, ...userConfigs)

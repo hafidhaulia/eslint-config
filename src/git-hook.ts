@@ -3,22 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
-export interface OptionsGitHook {
-  /**
-   * Run ESLint with `--fix` and re-stage the fixed files.
-   * Avoid enabling this when you commit partial hunks.
-   *
-   * @default false
-   */
-  fix?: boolean
-  /**
-   * Fail the commit when the number of warnings exceeds this value.
-   * Set to `-1` to allow warnings.
-   *
-   * @default 0
-   */
-  maxWarnings?: number
-}
+import type { OptionsGitHook } from './types'
 
 export interface GitHookInstallOptions extends OptionsGitHook {
   cwd?: string
@@ -145,7 +130,7 @@ export function installGitHook(options: GitHookInstallOptions = {}): void {
     // chmod is not supported on every platform; Git for Windows still runs hooks.
   }
 
-  console.info(
-    `[halint] ${current ? 'Updated' : 'Installed'} pre-commit hook at ${path.relative(root, hookPath)}.`,
+  process.stderr.write(
+    `[halint] ${current ? 'Updated' : 'Installed'} pre-commit hook at ${path.relative(root, hookPath)}.\n`,
   )
 }

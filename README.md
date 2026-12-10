@@ -103,9 +103,36 @@ Run lint in CI before tests:
 
 For strict repositories, use `eslint . --max-warnings 0` if warnings should block merges.
 
-### Run on git commit (optional)
+### Run on git commit
 
-Halint is a regular ESLint config, so it does not install Git hooks by itself. Use `lint-staged` with a hook manager such as `simple-git-hooks`:
+Enable the built-in hook:
+
+```ts
+import halint from '@hafidh/eslint'
+
+export default halint({
+  gitHook: true,
+})
+```
+
+Run any ESLint command once after enabling (`pnpm lint`) to install `.git/hooks/pre-commit`. No Husky or lint-staged needed. The hook lints staged JS/TS/Vue/JSON/YAML/Markdown files, skips CI, and never overwrites a pre-commit hook it does not own.
+
+Strict mode with auto-fix:
+
+```ts
+export default halint({
+  gitHook: {
+    fix: true,
+    maxWarnings: 0,
+  },
+})
+```
+
+- `fix: true` runs `--fix` and re-stages fixed files. Don't use it when committing partial hunks.
+- `maxWarnings: 0` blocks warnings; set `-1` to allow them while errors still block.
+- Remove the hook with `rm .git/hooks/pre-commit`.
+
+If you need multiple tools (Prettier, stylelint) or partial-hunk safety, use `lint-staged` with a hook manager instead:
 
 ```bash
 pnpm add -D simple-git-hooks lint-staged
@@ -125,10 +152,6 @@ pnpm add -D simple-git-hooks lint-staged
   }
 }
 ```
-
-Run `pnpm prepare` once to install the hook. After that, staged files are linted and auto-fixed before every commit.
-
-Use `eslint --fix --max-warnings=0` if warnings such as `console.log` or TODO comments should block commits. If you enable the `formatters` preset, add `*.{css,html}` too.
 
 Only staged files are linted, so commits stay fast. Keep the full `pnpm lint` command in CI.
 
@@ -188,6 +211,7 @@ export interface OptionsConfig {
   stylistic?: boolean | OptionsStylistic
   formatters?: boolean | OptionsFormatters
   gitignore?: boolean
+  gitHook?: boolean | OptionsGitHook
   ignores?: string[]
   overrides?: Record<string, unknown>
 }
@@ -334,6 +358,13 @@ At the time of writing, `pnpm audit` reports one low-severity advisory inherited
 
 The optional `formatters` preset currently pulls `eslint-plugin-format` → `oxfmt` → `tinypool@2.1.0`, which has a critical advisory. Keep the preset disabled unless you need CSS/HTML formatting, or add a package-manager override for `tinypool` until `eslint-plugin-format` updates its dependency.
 
+For pnpm 10+, add this to `pnpm-workspace.yaml`:
+
+```yaml
+overrides:
+  tinypool: ^2.2.0
+```
+
 ## Development
 
 ```bash
@@ -394,13 +425,28 @@ pnpm lint:fix
 
 Untuk editor, install extension ESLint. VS Code dan JetBrains akan membaca `eslint.config.mjs` otomatis. Di CI, jalankan `pnpm install --frozen-lockfile` lalu `pnpm lint` sebelum test.
 
-Untuk otomatis jalan saat git commit, gunakan `simple-git-hooks` + `lint-staged`:
+Untuk otomatis jalan saat git commit, cukup aktifkan opsi bawaan:
 
-```bash
-pnpm add -D simple-git-hooks lint-staged
+```ts
+export default halint({
+  gitHook: true,
+})
 ```
 
-Lalu set `"prepare": "simple-git-hooks"`, hook `"pre-commit": "pnpm lint-staged"`, dan pattern `lint-staged` untuk file JS/TS/Vue/JSON/YAML/Markdown dengan command `eslint --fix`. Jalankan `pnpm prepare` sekali untuk memasang hook. Detail contohnya ada di bagian **Run on git commit** di atas.
+Jalankan `pnpm lint` sekali untuk memasang `.git/hooks/pre-commit`. Tidak perlu Husky atau lint-staged. Hook hanya melint file yang di-stage, otomatis skip di CI, dan tidak menimpa hook lain yang bukan milik Halint.
+
+Untuk auto-fix dan warning yang memblokir commit:
+
+```ts
+export default halint({
+  gitHook: {
+    fix: true,
+    maxWarnings: 0,
+  },
+})
+```
+
+Kalau butuh banyak tool sekaligus (Prettier, stylelint) atau commit partial hunk, gunakan `simple-git-hooks` + `lint-staged` seperti contoh di bagian **Run on git commit**.
 
 Kalau memigrasikan project lama: hapus `.eslintrc.*` dan field `eslintConfig` di `package.json`, pakai `eslint.config.mjs`, lalu jalankan `pnpm lint:fix` sekali dan review diff-nya.
 
@@ -434,7 +480,7 @@ Konsepnya sederhana: semua aturan ketat aktif secara default. Kalau ada yang tid
 
 ### Catatan keamanan dependency
 
-Install default hanya membawa satu advisory low dari `@eslint/markdown` → `katex` (khusus parsing math, belum ada fix upstream). Preset `formatters` bersifat opsional; saat ini rantai `eslint-plugin-format` → `oxfmt` → `tinypool@2.1.0` punya advisory critical, jadi aktifkan hanya jika perlu atau tambahkan override `tinypool` di project.
+Install default hanya membawa satu advisory low dari `@eslint/markdown` → `katex` (khusus parsing math, belum ada fix upstream). Preset `formatters` bersifat opsional; saat ini rantai `eslint-plugin-format` → `oxfmt` → `tinypool@2.1.0` punya advisory critical, jadi aktifkan hanya jika perlu atau tambahkan override `tinypool: ^2.2.0` di `pnpm-workspace.yaml`.
 
 ## License
 

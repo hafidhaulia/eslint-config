@@ -101,6 +101,23 @@ export interface OptionsFormatters {
   prettierOptions?: Record<string, unknown>
 }
 
+export interface OptionsGitHook {
+  /**
+   * Run ESLint with `--fix` and re-stage the fixed files.
+   * Avoid enabling this when committing partial hunks.
+   *
+   * @default false
+   */
+  fix?: boolean
+  /**
+   * Fail the commit when the number of warnings exceeds this value.
+   * Set to `-1` to allow warnings.
+   *
+   * @default 0
+   */
+  maxWarnings?: number
+}
+
 export interface OptionsConfig {
   /**
    * Enable TypeScript support. Auto-detected from the project dependencies.
@@ -164,6 +181,13 @@ export interface OptionsConfig {
    * @default true
    */
   gitignore?: boolean
+  /**
+   * Install a `pre-commit` hook that lints staged files.
+   * The hook is installed the next time ESLint loads the config.
+   *
+   * @default false
+   */
+  gitHook?: boolean | OptionsGitHook
   /**
    * Additional ignore patterns.
    */
