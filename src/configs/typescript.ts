@@ -56,10 +56,17 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
           },
         ],
         '@typescript-eslint/no-empty-object-type': ['error', { allowInterfaces: 'with-single-extends' }],
+        '@typescript-eslint/consistent-type-assertions': [
+          'error',
+          {
+            assertionStyle: 'as',
+            objectLiteralTypeAssertions: 'allow-as-parameter',
+          },
+        ],
         '@typescript-eslint/no-explicit-any': ['error', { ignoreRestArgs: true }],
         '@typescript-eslint/no-import-type-side-effects': 'error',
         '@typescript-eslint/no-namespace': ['error', { allowDeclarations: true, allowDefinitionFiles: true }],
-        '@typescript-eslint/no-non-null-assertion': 'warn',
+        '@typescript-eslint/no-non-null-assertion': 'error',
         '@typescript-eslint/no-unused-expressions': [
           'error',
           {
@@ -96,6 +103,8 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
     configs.push({
       name: 'halint/typescript/type-aware',
       files: GLOB_TS_ALL,
+      // Code blocks extracted from Markdown are not part of any tsconfig.
+      ignores: ['**/*.md/**'],
       languageOptions: {
         parserOptions: {
           projectService: true,
@@ -105,6 +114,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       rules: {
         '@typescript-eslint/await-thenable': 'error',
         '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: true }],
+        '@typescript-eslint/no-implied-eval': 'error',
         '@typescript-eslint/no-misused-promises': [
           'error',
           {
@@ -113,8 +123,29 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
             },
           },
         ],
+        '@typescript-eslint/no-unnecessary-condition': [
+          'error',
+          {
+            allowConstantLoopConditions: true,
+          },
+        ],
         '@typescript-eslint/no-unnecessary-type-assertion': 'warn',
+        '@typescript-eslint/no-unsafe-argument': 'error',
+        '@typescript-eslint/no-unsafe-assignment': 'error',
+        '@typescript-eslint/no-unsafe-call': 'error',
+        '@typescript-eslint/no-unsafe-member-access': 'error',
+        '@typescript-eslint/no-unsafe-return': 'error',
+        '@typescript-eslint/only-throw-error': 'error',
         '@typescript-eslint/require-await': 'warn',
+        '@typescript-eslint/restrict-template-expressions': [
+          'error',
+          {
+            allowNumber: true,
+            allowBoolean: true,
+            allowAny: false,
+            allowNullish: false,
+          },
+        ],
         '@typescript-eslint/switch-exhaustiveness-check': 'error',
       },
     })

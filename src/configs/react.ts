@@ -51,6 +51,7 @@ export function reactConfig(options: ReactOptions = {}): ConfigItem[] {
       '@eslint-react/static-components': 'off',
       '@eslint-react/unsupported-syntax': 'off',
       '@eslint-react/use-memo': 'off',
+      '@eslint-react/no-array-index-key': 'warn',
       ...options.overrides,
     },
   })

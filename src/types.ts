@@ -8,7 +8,7 @@ export interface OptionsTypeScript {
    * Enable type-aware rules (e.g. `no-floating-promises`, `no-misused-promises`).
    * Requires a `tsconfig.json` and adds a noticeable performance cost.
    *
-   * @default false
+   * @default true
    */
   typeAware?: boolean
   /**

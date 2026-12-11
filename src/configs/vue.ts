@@ -43,6 +43,7 @@ export function vueConfig(options: VueOptions = {}): ConfigItem[] {
           },
         ],
         'vue/multi-word-component-names': 'off',
+        'vue/no-mutating-props': 'error',
         'vue/no-unused-refs': 'error',
         'vue/prefer-true-attribute-shorthand': 'error',
         'vue/require-default-prop': 'off',

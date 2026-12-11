@@ -33,6 +33,7 @@ export function imports(): ConfigItem[] {
         'import-x/newline-after-import': 'error',
         'import-x/no-mutable-exports': 'error',
         'import-x/no-named-default': 'error',
+        'import-x/no-self-import': 'error',
         'import-x/order': [
           'error',
           {

@@ -2,6 +2,7 @@ import { composer, type FlatConfigComposer } from 'eslint-flat-config-utils'
 import { isPackageExists } from 'local-pkg'
 
 import {
+  eslintComments,
   formatters,
   ignores,
   imports,
@@ -44,6 +45,8 @@ export function halint(
 
   const stylisticOptions = getOptions(options.stylistic)
   const typescriptOptions = getOptions(typescriptEnabled)
+  const tsconfigRootDir = typescriptOptions.tsconfigRootDir ?? process.cwd()
+  const typeAware = typescriptOptions.typeAware ?? true
   const indent = stylisticOptions.indent ?? 2
 
   configs.push(
@@ -56,12 +59,14 @@ export function halint(
   configs.push(...javascript())
 
   if (typescriptEnabled) {
-    configs.push(...typescript(typescriptOptions))
+    configs.push(...typescript({ ...typescriptOptions, typeAware, tsconfigRootDir }))
   }
 
   if (options.imports !== false) {
     configs.push(...imports())
   }
+
+  configs.push(...eslintComments())
 
   if (options.stylistic !== false) {
     configs.push(...stylisticConfig(stylisticOptions))
@@ -80,7 +85,7 @@ export function halint(
     configs.push(
       ...reactConfig({
         ...getOptions(reactEnabled),
-        typeAware: Boolean(typescriptOptions.typeAware),
+        typeAware,
         typescript: Boolean(typescriptEnabled),
       }),
     )

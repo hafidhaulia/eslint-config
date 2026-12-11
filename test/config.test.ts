@@ -12,6 +12,7 @@ async function lint(
     overrideConfigFile: true,
     overrideConfig: await halint({
       gitignore: false,
+      typescript: { typeAware: false },
       ...options,
     }),
   })
@@ -233,5 +234,95 @@ describe('halint', () => {
 
     expect(ruleIds(result)).not.toContain('@stylistic/quotes')
     expect(ruleIds(result)).not.toContain('@stylistic/semi')
+  })
+
+  it('blocks eval and unsafe dynamic execution', async () => {
+    const result = await lint(
+      [
+        'const run = eval(\'1+1\')',
+        'const fn = new Function(\'return 1\')',
+        'export { run, fn }',
+        '',
+      ].join('\n'),
+      'src/eval.ts',
+    )
+
+    expect(ruleIds(result)).toContain('no-eval')
+    expect(ruleIds(result)).toContain('no-new-func')
+  })
+
+  it('enforces type-aware async and unsafe-any rules by default', async () => {
+    const { writeFileSync, unlinkSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const filePath = join(process.cwd(), 'test/__type-aware__.ts')
+    const code = [
+      'declare function getValue(): Promise<string> | string',
+      '',
+      'export async function run() {',
+      '  getValue()',
+      '  const value: any = await getValue()',
+      '  return value.foo()',
+      '}',
+      '',
+    ].join('\n')
+    writeFileSync(filePath, code)
+    try {
+      const result = await lint(code, filePath, {
+        typescript: { typeAware: true, tsconfigRootDir: process.cwd() },
+      })
+
+      const ids = ruleIds(result)
+      expect(ids).toContain('@typescript-eslint/no-floating-promises')
+      expect(ids).toContain('@typescript-eslint/no-explicit-any')
+      expect(ids).toContain('@typescript-eslint/no-unsafe-call')
+    } finally {
+      unlinkSync(filePath)
+    }
+  })
+
+  it('disallows blanket eslint-disable comments', async () => {
+    const result = await lint(
+      [
+        '/* eslint-disable */',
+        'export const answer: any = 1',
+        '',
+      ].join('\n'),
+      'src/disable.ts',
+    )
+
+    expect(ruleIds(result)).toContain('@eslint-community/eslint-comments/no-unlimited-disable')
+  })
+
+  it('warns on eslint-disable without description', async () => {
+    const result = await lint(
+      [
+        '// eslint-disable-next-line @typescript-eslint/no-explicit-any',
+        'export const answer: any = 1',
+        '',
+      ].join('\n'),
+      'src/disable-desc.ts',
+    )
+
+    expect(ruleIds(result)).toContain('@eslint-community/eslint-comments/require-description')
+  })
+
+  it('flags Vue prop mutation', async () => {
+    const result = await lint(
+      [
+        '<script setup lang="ts">',
+        'const props = defineProps<{ count: number }>()',
+        'props.count = 2',
+        '</script>',
+        '',
+        '<template>',
+        '  <div>{{ props.count }}</div>',
+        '</template>',
+        '',
+      ].join('\n'),
+      'src/Mutate.vue',
+      { vue: true },
+    )
+
+    expect(ruleIds(result)).toContain('vue/no-mutating-props')
   })
 })

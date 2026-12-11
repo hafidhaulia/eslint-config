@@ -181,11 +181,12 @@ export default halint(
 
 | Preset | Default | What it does |
 | --- | --- | --- |
-| JavaScript | ✅ | `@eslint/js` recommended + safety rules (`no-debugger`, `no-alert`, `eqeqeq`, `no-console` as warning, TODO/FIXME warnings) |
-| TypeScript | auto | `typescript-eslint` recommended + no `any`, no `@ts-ignore` without description, inline type imports, no unused vars |
-| Imports | ✅ | Import ordering, grouping, deduplication, and newline rules |
+| JavaScript | ✅ | `@eslint/js` recommended + safety rules (`no-debugger`, `no-alert`, `no-eval`/`no-new-func`, `eqeqeq`, `no-console` as warning, TODO/FIXME warnings) |
+| TypeScript | auto | `typescript-eslint` recommended + no `any`, no `@ts-ignore` without description, inline type imports, no unused vars, no non-null `!`, guarded type assertions; type-aware unsafe/async rules are on by default |
+| Imports | ✅ | Import ordering, grouping, deduplication, newline rules, and no self-imports |
 | Stylistic | ✅ | 2-space indent, single quotes, no semicolons, trailing commas, always arrow parens |
-| Vue | auto | `eslint-plugin-vue` recommended + SFC block order and script setup conventions |
+| ESLint comments | ✅ | No blanket `eslint-disable`; disable comments require a description |
+| Vue | auto | `eslint-plugin-vue` recommended + SFC block order, script setup conventions, and no prop mutation |
 | React | auto | `@eslint-react` recommended + official `react-hooks` compiler rules, optional React Refresh; type-aware adds `no-leaked-conditional-rendering` |
 | ReactLynx | auto | Official ReactLynx setup: `react-hooks` recommended-latest + `react-refresh`, no `@eslint-react` |
 | JSON | ✅ | `jsonc` recommended + sorted `package.json` keys and dependencies |
@@ -233,14 +234,16 @@ export default halint({
 
 ### Example: type-aware rules
 
-Type-aware linting catches things like floating promises and misused async callbacks. It is slower and requires a `tsconfig.json`.
+Type-aware linting is enabled by default for TypeScript projects. It catches things like floating promises, unsafe `any` flow, and misused async callbacks. It is slower and requires a `tsconfig.json`.
+
+Disable it only when you explicitly need to:
 
 ```ts
 import halint from '@hafidh/eslint'
 
 export default halint({
   typescript: {
-    typeAware: true,
+    typeAware: false,
   },
 })
 ```
@@ -346,6 +349,9 @@ This config is intentionally stricter than most starter configs. The goal is not
 - `console.log` produces a warning
 - `TODO`, `FIXME`, `HACK`, and `XXX` produce warnings
 - unused disable directives are errors
+- blanket `eslint-disable` is banned; targeted disables need a description
+- `eval`/`new Function`-style dynamic execution is banned
+- TypeScript type-aware unsafe/async footguns are checked by default (`no-floating-promises`, `no-unsafe-*`, etc.)
 - Vue and React conventions are enforced, not suggested
 
 Disagree with a rule? Override it explicitly. That is the point: every exception should be a conscious decision.
