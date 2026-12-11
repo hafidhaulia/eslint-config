@@ -1,5 +1,7 @@
 # Halint
 
+[![CI](https://github.com/hafidhaulia/eslint-config/actions/workflows/ci.yml/badge.svg)](https://github.com/hafidhaulia/eslint-config/actions/workflows/ci.yml)
+
 Opinionated ESLint flat config for TypeScript, Vue, React, JSON, YAML, and Markdown. Published as [`@hafidh/eslint`](https://www.npmjs.com/package/@hafidh/eslint).
 
 Built as a strict baseline for **AI-assisted ("vibe") coding**: the rules are tuned to catch the shortcuts coding agents love — `any`, `@ts-ignore`, unsorted imports, floating promises, sloppy diffs, and noisy console output.
