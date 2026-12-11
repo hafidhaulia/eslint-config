@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/hafidhaulia/eslint-config/actions/workflows/ci.yml/badge.svg)](https://github.com/hafidhaulia/eslint-config/actions/workflows/ci.yml)
 
-Opinionated ESLint flat config for TypeScript, Vue, React, JSON, YAML, and Markdown. Published as [`@hafidh/eslint`](https://www.npmjs.com/package/@hafidh/eslint).
+Opinionated ESLint flat config for TypeScript, Vue, React, JSON, YAML, and Markdown. Distributed as the `@hafidh/eslint` package (not published to npm yet).
 
 Built as a strict baseline for **AI-assisted ("vibe") coding**: the rules are tuned to catch the shortcuts coding agents love — `any`, `@ts-ignore`, unsorted imports, floating promises, sloppy diffs, and noisy console output.
 
@@ -14,6 +14,8 @@ Built as a strict baseline for **AI-assisted ("vibe") coding**: the rules are tu
 - pnpm (recommended)
 
 ## Installation
+
+> **Status:** `@hafidh/eslint` is not published to npm yet. Until it is, build it from a local checkout (`pnpm install && pnpm build`) and install that folder in your project with `pnpm add -D /path/to/eslint-config`. The npm command below works once the package is released.
 
 ```bash
 pnpm add -D eslint @hafidh/eslint
@@ -471,16 +473,25 @@ Kalau memigrasikan project lama: hapus `.eslintrc.*` dan field `eslintConfig` di
 
 ### Opsi penting
 
+`typeAware` sudah aktif secara default, jadi biasanya cukup begini:
+
 ```ts
 export default halint({
-  typescript: {
-    typeAware: true,
-  },
   vue: true,
   react: {
     refresh: 'vite',
   },
   formatters: true,
+})
+```
+
+Matikan type-aware hanya kalau benar-benar perlu (butuh `tsconfig.json` dan menambah waktu lint):
+
+```ts
+export default halint({
+  typescript: {
+    typeAware: false,
+  },
 })
 ```
 
@@ -493,3 +504,7 @@ Install default hanya membawa satu advisory low dari `@eslint/markdown` → `kat
 ## License
 
 MIT © 2026 Hafidh
+
+## Credits
+
+Inspired by [antfu/eslint-config](https://github.com/antfu/eslint-config) by Anthony Fu.
