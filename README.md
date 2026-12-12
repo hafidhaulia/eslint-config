@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/hafidhaulia/eslint-config/actions/workflows/ci.yml/badge.svg)](https://github.com/hafidhaulia/eslint-config/actions/workflows/ci.yml)
 
-Opinionated ESLint flat config for TypeScript, Vue, React, JSON, YAML, and Markdown. Distributed as the `@hafidh/eslint` package (not published to npm yet).
+Opinionated ESLint flat config for TypeScript, Vue, React, JSON, YAML, and Markdown. Distributed as the `eslint-config-halint` package (not published to npm yet).
 
 Built as a strict baseline for **AI-assisted ("vibe") coding**: the rules are tuned to catch the shortcuts coding agents love — `any`, `@ts-ignore`, unsorted imports, floating promises, sloppy diffs, and noisy console output.
 
@@ -15,10 +15,10 @@ Built as a strict baseline for **AI-assisted ("vibe") coding**: the rules are tu
 
 ## Installation
 
-> **Status:** `@hafidh/eslint` is not published to npm yet. Until it is, build it from a local checkout (`pnpm install && pnpm build`) and install that folder in your project with `pnpm add -D /path/to/eslint-config`. The npm command below works once the package is released.
+> **Status:** `eslint-config-halint` is not published to npm yet. Until it is, build it from a local checkout (`pnpm install && pnpm build`) and install that folder in your project with `pnpm add -D /path/to/eslint-config`. The npm command below works once the package is released.
 
 ```bash
-pnpm add -D eslint @hafidh/eslint
+pnpm add -D eslint eslint-config-halint
 ```
 
 If you use TypeScript, make sure it is installed in your project:
@@ -38,7 +38,7 @@ pnpm add -D eslint-plugin-format
 Create `eslint.config.mjs` in the project root:
 
 ```js
-import halint from '@hafidh/eslint'
+import halint from 'eslint-config-halint'
 
 export default halint()
 ```
@@ -112,7 +112,7 @@ For strict repositories, use `eslint . --max-warnings 0` if warnings should bloc
 Enable the built-in hook:
 
 ```ts
-import halint from '@hafidh/eslint'
+import halint from 'eslint-config-halint'
 
 export default halint({
   gitHook: true,
@@ -168,7 +168,7 @@ Only staged files are linted, so commits stay fast. Keep the full `pnpm lint` co
 - Run `pnpm lint:fix` once and review the diff.
 
 ```ts
-import halint from '@hafidh/eslint'
+import halint from 'eslint-config-halint'
 
 export default halint(
   {},
@@ -225,7 +225,7 @@ export interface OptionsConfig {
 ### Example: customize style
 
 ```ts
-import halint from '@hafidh/eslint'
+import halint from 'eslint-config-halint'
 
 export default halint({
   stylistic: {
@@ -243,7 +243,7 @@ Type-aware linting is enabled by default for TypeScript projects. It catches thi
 Disable it only when you explicitly need to:
 
 ```ts
-import halint from '@hafidh/eslint'
+import halint from 'eslint-config-halint'
 
 export default halint({
   typescript: {
@@ -255,7 +255,7 @@ export default halint({
 ### Example: Vue and React explicitly
 
 ```ts
-import halint from '@hafidh/eslint'
+import halint from 'eslint-config-halint'
 
 export default halint({
   vue: true,
@@ -275,7 +275,7 @@ ReactLynx is detected from `@lynx-js/react` and gets its own preset. It follows 
 - `react-dom` imports are rejected
 
 ```ts
-import halint from '@hafidh/eslint'
+import halint from 'eslint-config-halint'
 
 export default halint({
   reactlynx: true,
@@ -295,7 +295,7 @@ pnpm add -D eslint-plugin-format
 Then enable the preset. It is loaded only when enabled.
 
 ```ts
-import halint from '@hafidh/eslint'
+import halint from 'eslint-config-halint'
 
 export default halint({
   formatters: {
@@ -310,7 +310,7 @@ export default halint({
 Because the config returns an `eslint-flat-config-utils` composer, you can append or override configs:
 
 ```ts
-import halint from '@hafidh/eslint'
+import halint from 'eslint-config-halint'
 
 export default halint()
   .override('halint/stylistic', {
@@ -329,7 +329,7 @@ export default halint()
 You can also pass extra configs directly as additional arguments:
 
 ```ts
-import halint from '@hafidh/eslint'
+import halint from 'eslint-config-halint'
 
 export default halint(
   {},
@@ -385,7 +385,20 @@ pnpm lint       # build + lint this repository
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm pack --dry-run  # inspect the published tarball
 ```
+
+### Release
+
+Releases are cut from git tags and published by CI, so no `npm publish` on your machine and no `NPM_TOKEN` secret:
+
+```bash
+pnpm release   # bumpp: bump version, commit, tag, push
+```
+
+Pushing the `v*` tag triggers `.github/workflows/release.yml`, which runs lint and tests, then publishes through npm trusted publishing (OIDC) with provenance. The workflow uses the `npm` environment, so releases can be gated by a required reviewer.
+
+Never publish from an untagged local checkout: the version in `package.json` is the source of truth for the tag.
 
 ## Bahasa Indonesia
 
@@ -394,7 +407,7 @@ Konfigurasi ESLint flat config yang opinionated untuk TypeScript, Vue, React, JS
 ### Instalasi
 
 ```bash
-pnpm add -D eslint @hafidh/eslint
+pnpm add -D eslint eslint-config-halint
 pnpm add -D typescript
 ```
 
@@ -402,7 +415,7 @@ pnpm add -D typescript
 
 ```js
 // eslint.config.mjs
-import halint from '@hafidh/eslint'
+import halint from 'eslint-config-halint'
 
 export default halint()
 ```

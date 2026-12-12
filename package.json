@@ -1,5 +1,5 @@
 {
-  "name": "@hafidh/eslint",
+  "name": "eslint-config-halint",
   "version": "0.1.0",
   "packageManager": "pnpm@11.16.0",
   "description": "Halint — opinionated ESLint flat config with strict guardrails for AI-assisted (vibe) coding.",
@@ -47,7 +47,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "release": "bumpp && pnpm publish",
+    "release": "bumpp",
     "prepublishOnly": "pnpm build"
   },
   "peerDependencies": {
