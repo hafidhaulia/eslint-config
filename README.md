@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/hafidhaulia/eslint-config/actions/workflows/ci.yml/badge.svg)](https://github.com/hafidhaulia/eslint-config/actions/workflows/ci.yml)
 
-Opinionated ESLint flat config for TypeScript, Vue, React, JSON, YAML, and Markdown. Distributed as the `eslint-config-halint` package (not published to npm yet).
+Opinionated ESLint flat config for TypeScript, Vue, React, JSON, YAML, and Markdown. Published as [`eslint-config-halint`](https://www.npmjs.com/package/eslint-config-halint).
 
 Built as a strict baseline for **AI-assisted ("vibe") coding**: the rules are tuned to catch the shortcuts coding agents love — `any`, `@ts-ignore`, unsorted imports, floating promises, sloppy diffs, and noisy console output.
 
@@ -14,8 +14,6 @@ Built as a strict baseline for **AI-assisted ("vibe") coding**: the rules are tu
 - pnpm (recommended)
 
 ## Installation
-
-> **Status:** `eslint-config-halint` is not published to npm yet. Until it is, build it from a local checkout (`pnpm install && pnpm build`) and install that folder in your project with `pnpm add -D /path/to/eslint-config`. The npm command below works once the package is released.
 
 ```bash
 pnpm add -D eslint eslint-config-halint
