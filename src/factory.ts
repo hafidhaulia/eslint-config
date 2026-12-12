@@ -27,7 +27,7 @@ import type { ConfigItem, OptionsConfig, UserConfig } from './types'
  * @example
  * ```ts
  * // eslint.config.mjs
- * import halint from 'eslint-config-halint'
+ * import halint from '@hafidhaulia/eslint-config'
  *
  * export default halint()
  * ```

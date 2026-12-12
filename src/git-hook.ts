@@ -39,7 +39,7 @@ function createHookScript(options: OptionsGitHook): string {
 
   return `#!/bin/sh
 ${MARKER}
-# Installed by eslint-config-halint. Remove this file or disable \`gitHook\` to opt out.
+# Installed by @hafidhaulia/eslint-config. Remove this file or disable \`gitHook\` to opt out.
 ROOT=$(git rev-parse --show-toplevel) || exit 1
 cd "$ROOT" || exit 1
 
