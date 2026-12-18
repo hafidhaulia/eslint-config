@@ -1,7 +1,7 @@
 import js from '@eslint/js'
 import globals from 'globals'
 
-import { GLOB_SRC, GLOB_VUE } from '../globs'
+import { GLOB_SRC, GLOB_TESTS, GLOB_VUE } from '../globs'
 
 import type { ConfigItem, Rules } from '../types'
 
@@ -44,6 +44,7 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
         'no-eval': 'error',
         'no-implied-eval': 'error',
         'no-new-func': 'error',
+        'no-script-url': 'error',
         'no-var': 'error',
         'prefer-const': ['error', { destructuring: 'all' }],
         'prefer-template': 'error',
@@ -72,7 +73,18 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
             location: 'start',
           },
         ],
+        'complexity': ['warn', 15],
+        'max-depth': ['warn', 4],
+        'max-lines-per-function': ['warn', { max: 120, skipBlankLines: true, skipComments: true }],
         ...options.overrides,
+      },
+    },
+    {
+      name: 'halint/javascript/tests',
+      files: GLOB_TESTS,
+      rules: {
+        'no-console': 'off',
+        'max-lines-per-function': 'off',
       },
     },
   ]

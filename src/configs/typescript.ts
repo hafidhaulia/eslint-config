@@ -2,7 +2,7 @@ import process from 'node:process'
 
 import tseslint from 'typescript-eslint'
 
-import { GLOB_TS_ALL, GLOB_VUE } from '../globs'
+import { GLOB_TESTS, GLOB_TS_ALL, GLOB_VUE } from '../globs'
 
 import type { ConfigItem, OptionsTypeScript } from '../types'
 
@@ -80,7 +80,8 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
           {
             args: 'after-used',
             argsIgnorePattern: '^_',
-            caughtErrors: 'none',
+            caughtErrors: 'all',
+            caughtErrorsIgnorePattern: '^_',
             ignoreRestSiblings: true,
             varsIgnorePattern: '^_',
           },
@@ -93,6 +94,14 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       files: ['**/*.d.ts', '**/*.d.mts', '**/*.d.cts'],
       rules: {
         '@typescript-eslint/no-empty-object-type': 'off',
+        '@typescript-eslint/no-explicit-any': 'off',
+        '@typescript-eslint/no-non-null-assertion': 'off',
+      },
+    },
+    {
+      name: 'halint/typescript/tests',
+      files: GLOB_TESTS,
+      rules: {
         '@typescript-eslint/no-explicit-any': 'off',
         '@typescript-eslint/no-non-null-assertion': 'off',
       },
