@@ -64,6 +64,12 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
         'no-template-curly-in-string': 'warn',
         'no-unmodified-loop-condition': 'error',
         'no-unreachable-loop': 'error',
+        'array-callback-return': 'error',
+        'prefer-promise-reject-errors': 'error',
+        'no-use-before-define': ['error', { functions: false, classes: true, variables: true }],
+        'no-new-wrappers': 'error',
+        'no-sequences': 'error',
+        'no-extend-native': 'error',
         'default-case-last': 'error',
         'grouped-accessor-pairs': ['error', 'getBeforeSet'],
         'no-warning-comments': [
@@ -82,6 +88,12 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
     {
       name: 'halint/javascript/tests',
       files: GLOB_TESTS,
+      languageOptions: {
+        globals: {
+          ...globals.jest,
+          ...globals.vitest,
+        },
+      },
       rules: {
         'no-console': 'off',
         'max-lines-per-function': 'off',

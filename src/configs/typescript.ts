@@ -1,10 +1,40 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import process from 'node:process'
 
 import tseslint from 'typescript-eslint'
 
-import { GLOB_TESTS, GLOB_TS_ALL, GLOB_VUE } from '../globs'
+import { GLOB_TS_ALL, GLOB_VUE } from '../globs'
 
 import type { ConfigItem, OptionsTypeScript } from '../types'
+
+const GLOB_TS_TESTS = ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/*.spec.tsx']
+
+function hasStrictNullChecks(tsconfigRootDir: string): boolean {
+  try {
+    const raw = readFileSync(join(tsconfigRootDir, 'tsconfig.json'), 'utf8')
+    const stripped = raw
+      .replaceAll(/\/\*[\s\S]*?\*\//g, '')
+      .replaceAll(/^\s*\/\/.*$/gm, '')
+      .replaceAll(/,\s*([}\]])/g, '$1')
+    const parsed = JSON.parse(stripped) as {
+      compilerOptions?: {
+        strict?: boolean
+        strictNullChecks?: boolean
+      }
+    }
+    const opts = parsed.compilerOptions
+    if (typeof opts?.strictNullChecks === 'boolean') {
+      return opts.strictNullChecks
+    }
+    if (typeof opts?.strict === 'boolean') {
+      return opts.strict
+    }
+    return true
+  } catch {
+    return true
+  }
+}
 
 export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
   const [base = {}, eslintRecommended = {}, recommended = {}] = tseslint.configs.recommended as ConfigItem[]
@@ -98,28 +128,12 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
         '@typescript-eslint/no-non-null-assertion': 'off',
       },
     },
-    {
-      name: 'halint/typescript/tests',
-      files: GLOB_TESTS,
-      rules: {
-        '@typescript-eslint/consistent-type-imports': [
-          'error',
-          {
-            prefer: 'type-imports',
-            fixStyle: 'inline-type-imports',
-            disallowTypeAnnotations: false,
-          },
-        ],
-        '@typescript-eslint/no-explicit-any': 'off',
-        '@typescript-eslint/no-non-null-assertion': 'off',
-        '@typescript-eslint/no-unnecessary-type-assertion': 'off',
-        '@typescript-eslint/no-unsafe-assignment': 'off',
-        '@typescript-eslint/no-unsafe-return': 'off',
-      },
-    },
   ]
 
   if (options.typeAware) {
+    const tsconfigRootDir = options.tsconfigRootDir ?? process.cwd()
+    const strictNullChecks = hasStrictNullChecks(tsconfigRootDir)
+
     configs.push({
       name: 'halint/typescript/type-aware',
       files: GLOB_TS_ALL,
@@ -128,7 +142,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       languageOptions: {
         parserOptions: {
           projectService: true,
-          tsconfigRootDir: options.tsconfigRootDir ?? process.cwd(),
+          tsconfigRootDir,
         },
       },
       rules: {
@@ -143,13 +157,17 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
             },
           },
         ],
-        '@typescript-eslint/no-unnecessary-condition': [
-          'error',
-          {
-            allowConstantLoopConditions: true,
-          },
-        ],
-        '@typescript-eslint/no-unnecessary-type-assertion': 'warn',
+        ...(strictNullChecks
+          ? {
+              '@typescript-eslint/no-unnecessary-condition': [
+                'error',
+                {
+                  allowConstantLoopConditions: true,
+                },
+              ],
+              '@typescript-eslint/no-unnecessary-type-assertion': 'warn',
+            }
+          : {}),
         '@typescript-eslint/no-unsafe-argument': 'error',
         '@typescript-eslint/no-unsafe-assignment': 'error',
         '@typescript-eslint/no-unsafe-call': 'error',
@@ -175,6 +193,30 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       },
     })
   }
+
+  configs.push({
+    name: 'halint/typescript/tests',
+    files: GLOB_TS_TESTS,
+    rules: {
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        {
+          prefer: 'type-imports',
+          fixStyle: 'inline-type-imports',
+          disallowTypeAnnotations: false,
+        },
+      ],
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-unnecessary-type-assertion': 'off',
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-return': 'off',
+      '@typescript-eslint/require-await': 'off',
+    },
+  })
 
   return configs
 }

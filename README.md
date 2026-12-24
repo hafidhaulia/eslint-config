@@ -517,6 +517,13 @@ export default halint({
 
 Konsepnya sederhana: semua aturan ketat aktif secara default. Kalau ada yang tidak cocok, override secara eksplisit supaya setiap pengecualian adalah keputusan sadar.
 
+### Tips adopsi & tuning proyek besar
+
+- **Fast local runs (`typeAware: false`):** Untuk iterasi lokal cepat di repo besar, matikan `typeAware` sementara lewat `typescript: { typeAware: false }` (atau env var di `eslint.config.mjs`) dan jalankan full type-aware lint di CI.
+- **Adopsi bertahap (`--suppress-all`):** Pada codebase lama, jalankan `npx eslint --suppress-all` untuk mencatat pelanggaran eksisting di `eslint-suppressions.json` sehingga hanya kode baru yang wajib lolos semua aturan.
+- **Formik / `dispatch` (`allowForKnownSafeCalls`):** Jika `no-floating-promises` memicu false positive pada fungsi seperti `dispatch` atau helper Formik, override aturan `@typescript-eslint/no-floating-promises` dengan opsi `allowForKnownSafeCalls`.
+- **File di luar `tsconfig.json` (`allowDefaultProject`):** Untuk file skrip atau config yang tidak masuk `tsconfig.json`, tambahkan `parserOptions.projectService.allowDefaultProject` pada override config Anda.
+
 ### Catatan keamanan dependency
 
 Install default hanya membawa satu advisory low dari `@eslint/markdown` → `katex` (khusus parsing math, belum ada fix upstream). Preset `formatters` bersifat opsional; saat ini rantai `eslint-plugin-format` → `oxfmt` → `tinypool@2.1.0` punya advisory critical, jadi aktifkan hanya jika perlu atau tambahkan override `tinypool: ^2.2.0` di `pnpm-workspace.yaml`.
