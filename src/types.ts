@@ -77,6 +77,14 @@ export interface OptionsStylistic {
    */
   semi?: boolean
   /**
+   * @default 'always'
+   */
+  arrowParens?: 'always' | 'as-needed'
+  /**
+   * @default '1tbs'
+   */
+  braceStyle?: '1tbs' | 'stroustrup' | 'allman'
+  /**
    * Extra rules merged on top of the stylistic rules.
    */
   overrides?: Rules
