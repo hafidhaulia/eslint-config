@@ -401,7 +401,8 @@ describe('halint', () => {
   it('supports arrowParens and braceStyle stylistic options', async () => {
     const result = await lint(
       [
-        'export const fn = x => {',
+        'export const addOne = x => x + 1',
+        'export const fn = (x) => {',
         '  if (x > 0) {',
         '    return 1',
         '  }',
@@ -422,5 +423,42 @@ describe('halint', () => {
 
     expect(ruleIds(result)).not.toContain('@stylistic/arrow-parens')
     expect(ruleIds(result)).not.toContain('@stylistic/brace-style')
+  })
+
+  it('lints JS test files without crashing and provides Jest/Vitest globals', async () => {
+    const result = await lint(
+      [
+        'describe(\'math\', () => {',
+        '  it(\'adds\', () => {',
+        '    expect(1 + 1).toBe(2)',
+        '  })',
+        '})',
+        '',
+      ].join('\n'),
+      'a.test.js',
+    )
+
+    expect(result.errorCount).toBe(0)
+    expect(ruleIds(result)).not.toContain('no-undef')
+  })
+
+  it('disables unsafe member/call/argument and require-await in TS test files even with typeAware', async () => {
+    const result = await lint(
+      [
+        'export async function runTest(x: any): Promise<void> {',
+        '  x.foo()',
+        '  const fn = (a: string) => a',
+        '  fn(x)',
+        '}',
+        '',
+      ].join('\n'),
+      'test/some.test.ts',
+    )
+
+    const ids = ruleIds(result)
+    expect(ids).not.toContain('@typescript-eslint/no-unsafe-member-access')
+    expect(ids).not.toContain('@typescript-eslint/no-unsafe-call')
+    expect(ids).not.toContain('@typescript-eslint/no-unsafe-argument')
+    expect(ids).not.toContain('@typescript-eslint/require-await')
   })
 })

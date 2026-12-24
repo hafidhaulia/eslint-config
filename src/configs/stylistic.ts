@@ -5,8 +5,11 @@ import { GLOB_SRC, GLOB_VUE } from '../globs'
 import type { ConfigItem, OptionsStylistic } from '../types'
 
 export function stylisticConfig(options: OptionsStylistic = {}): ConfigItem[] {
+  const braceStyle = options.braceStyle ?? '1tbs'
+  const arrowParens = options.arrowParens ?? 'always'
+
   const config = stylistic.configs.customize({
-    braceStyle: options.braceStyle ?? '1tbs',
+    braceStyle,
     commaDangle: 'always-multiline',
     indent: options.indent ?? 2,
     jsx: true,
@@ -21,7 +24,10 @@ export function stylisticConfig(options: OptionsStylistic = {}): ConfigItem[] {
       files: [...GLOB_SRC, ...GLOB_VUE],
       rules: {
         ...config.rules,
-        '@stylistic/arrow-parens': ['error', options.arrowParens ?? 'always'],
+        '@stylistic/arrow-parens': arrowParens === 'as-needed'
+          ? ['error', 'as-needed', { requireForBlockBody: true }]
+          : ['error', arrowParens],
+        '@stylistic/brace-style': ['error', braceStyle, { allowSingleLine: false }],
         '@stylistic/jsx-one-expression-per-line': 'off',
         ...options.overrides,
       },
