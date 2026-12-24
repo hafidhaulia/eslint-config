@@ -230,6 +230,8 @@ export default halint({
     indent: 2,
     quotes: 'single',
     semi: false,
+    arrowParens: 'always',
+    braceStyle: '1tbs',
   },
 })
 ```
@@ -339,6 +341,13 @@ export default halint(
   },
 )
 ```
+
+## Migration Notes
+
+- **Comment before `else`:** `@stylistic/brace-style` (`1tbs`) requires `else` on the same line as `}`. Move comments inside the `if` or `else` block instead of placing them between `}` and `else`.
+- **`import-x/order` + CSS modules:** Side-effect or CSS module imports may need to be grouped with `type` / `sibling` imports or have an inline disable if order matters for cascade.
+- **`complexity` / `max-depth` with `--max-warnings 0`:** Both rules emit warnings by default (`complexity: 15`, `max-depth: 4`). If your CI runs `eslint --max-warnings 0`, either refactor deep/complex functions or override them in `javascript.overrides`.
+- **Missing plugin disable comments:** Removing an unused `eslint-disable` for a plugin that is no longer active (or only active on certain file globs) will trigger `Definition for rule ... was not found`; remove the stale directive.
 
 ## Philosophy
 

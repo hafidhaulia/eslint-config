@@ -102,8 +102,19 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       name: 'halint/typescript/tests',
       files: GLOB_TESTS,
       rules: {
+        '@typescript-eslint/consistent-type-imports': [
+          'error',
+          {
+            prefer: 'type-imports',
+            fixStyle: 'inline-type-imports',
+            disallowTypeAnnotations: false,
+          },
+        ],
         '@typescript-eslint/no-explicit-any': 'off',
         '@typescript-eslint/no-non-null-assertion': 'off',
+        '@typescript-eslint/no-unnecessary-type-assertion': 'off',
+        '@typescript-eslint/no-unsafe-assignment': 'off',
+        '@typescript-eslint/no-unsafe-return': 'off',
       },
     },
   ]
@@ -155,7 +166,12 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
             allowNullish: false,
           },
         ],
-        '@typescript-eslint/switch-exhaustiveness-check': 'error',
+        '@typescript-eslint/switch-exhaustiveness-check': [
+          'error',
+          {
+            considerDefaultExhaustiveForUnions: true,
+          },
+        ],
       },
     })
   }

@@ -55,7 +55,7 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
         'no-useless-rename': 'error',
         'no-useless-return': 'error',
         'object-shorthand': ['error', 'always', { avoidQuotes: true }],
-        'curly': ['error', 'multi-line', 'consistent'],
+        'curly': ['error', 'all'],
         'no-constant-binary-expression': 'error',
         'no-constructor-return': 'error',
         'no-promise-executor-return': 'error',

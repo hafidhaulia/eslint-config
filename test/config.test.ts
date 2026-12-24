@@ -325,4 +325,102 @@ describe('halint', () => {
 
     expect(ruleIds(result)).toContain('vue/no-mutating-props')
   })
+
+  it('requires curly braces on single-line if statements', async () => {
+    const result = await lint(
+      'export const fn = (x: number): number => {\n  if (x > 0) return x\n  return 0\n}\n',
+      'src/curly.ts',
+    )
+
+    expect(ruleIds(result)).toContain('curly')
+  })
+
+  it('allows inline JSX expressions without jsx-one-expression-per-line', async () => {
+    const result = await lint(
+      'export const Greeting = ({ name }: { name: string }) => <span>Hello {name}!</span>\n',
+      'src/Greeting.tsx',
+      { react: true },
+    )
+
+    expect(ruleIds(result)).not.toContain('@stylistic/jsx-one-expression-per-line')
+  })
+
+  it('relaxes unsafe-assignment, unsafe-return, unnecessary-type-assertion, and type-import annotations in tests', async () => {
+    const result = await lint(
+      [
+        'export function helper(x: unknown): any {',
+        '  const a: string = x as any',
+        '  const b = (1 as number) as number',
+        '  const c: import("./types").Foo | null = null',
+        '  void b',
+        '  void c',
+        '  return a',
+        '}',
+        '',
+      ].join('\n'),
+      'test/sample.test.ts',
+    )
+
+    const ids = ruleIds(result)
+    expect(ids).not.toContain('@typescript-eslint/no-unsafe-assignment')
+    expect(ids).not.toContain('@typescript-eslint/no-unsafe-return')
+    expect(ids).not.toContain('@typescript-eslint/no-unnecessary-type-assertion')
+    expect(ids).not.toContain('@typescript-eslint/consistent-type-imports')
+  })
+
+  it('treats default clause as exhaustive in switch-exhaustiveness-check', async () => {
+    const result = await lint(
+      [
+        'type Kind = "a" | "b"',
+        'export function label(k: Kind): string {',
+        '  switch (k) {',
+        '    case "a":',
+        '      return "A"',
+        '    default:',
+        '      return "other"',
+        '  }',
+        '}',
+        '',
+      ].join('\n'),
+      'src/switch.ts',
+    )
+
+    expect(ruleIds(result)).not.toContain('@typescript-eslint/switch-exhaustiveness-check')
+  })
+
+  it('disables no-unused-vars in markdown code blocks', async () => {
+    const result = await lint(
+      '```ts\nconst unusedExample = 1\n```\n',
+      'docs/example.md',
+    )
+
+    expect(ruleIds(result)).not.toContain('no-unused-vars')
+    expect(ruleIds(result)).not.toContain('@typescript-eslint/no-unused-vars')
+  })
+
+  it('supports arrowParens and braceStyle stylistic options', async () => {
+    const result = await lint(
+      [
+        'export const fn = x => {',
+        '  if (x > 0) {',
+        '    return 1',
+        '  }',
+        '  else {',
+        '    return 0',
+        '  }',
+        '}',
+        '',
+      ].join('\n'),
+      'src/style-opts.ts',
+      {
+        stylistic: {
+          arrowParens: 'as-needed',
+          braceStyle: 'stroustrup',
+        },
+      },
+    )
+
+    expect(ruleIds(result)).not.toContain('@stylistic/arrow-parens')
+    expect(ruleIds(result)).not.toContain('@stylistic/brace-style')
+  })
 })
