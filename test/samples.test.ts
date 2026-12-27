@@ -311,3 +311,140 @@ describe('0.2.0 guardrail and false-positive samples', () => {
     })
   })
 })
+
+describe('0.2.1 urgent fixes', () => {
+  it('Point 1: does not crash when test folders contain JSON, YAML, or Markdown files', async () => {
+    const root = createTempProject()
+    writeProjectFile(root, 'tsconfig.json', JSON.stringify({ compilerOptions: { target: 'ES2022', module: 'ESNext', strict: true }, include: ['src', 'e2e'] }))
+    writeProjectFile(root, 'e2e/tsconfig.json', JSON.stringify({ extends: '../tsconfig.json' }))
+    writeProjectFile(root, 'e2e/data.yml', 'key: value\n')
+    writeProjectFile(root, 'e2e/README.md', '# E2E\n')
+    writeProjectFile(root, 'src/__tests__/data.json', '{"ok": true}\n')
+    writeProjectFile(root, 'e2e/login.spec.ts', 'it(\'logs in\', () => {\n  expect(1).toBe(1)\n})\n')
+
+    const eslint = new ESLint({
+      cwd: root,
+      overrideConfigFile: true,
+      overrideConfig: await halint({ gitignore: false, typescript: { tsconfigRootDir: root } }),
+    })
+
+    const results = await eslint.lintFiles(['.'])
+    expect(results.every((r) => r.fatalErrorCount === 0)).toBe(true)
+  })
+
+  it('Point 2: ignores Playwright hooks/describe/step in no-test-without-assertion while still checking test modifiers', async () => {
+    const good = await lintSample(
+      [
+        'declare const test: {',
+        '  (name: string, fn: () => void): void',
+        '  beforeEach: (fn: (ctx: { page: { goto: (u: string) => Promise<void> } }) => Promise<void>) => void',
+        '  afterEach: (fn: () => void) => void',
+        '  beforeAll: (fn: () => void) => void',
+        '  afterAll: (fn: () => void) => void',
+        '  step: (name: string, fn: () => Promise<void>) => Promise<void>',
+        '  describe: (name: string, fn: () => void) => void',
+        '}',
+        '',
+        'test.describe(\'login\', () => {',
+        '  test.beforeEach(async ({ page }) => {',
+        '    await page.goto(\'/\')',
+        '  })',
+        '  test.afterEach(() => { void 0 })',
+        '  test.beforeAll(() => { void 0 })',
+        '  test.afterAll(() => { void 0 })',
+        '  test(\'works\', async () => {',
+        '    await test.step(\'visit\', async () => { await Promise.resolve() })',
+        '    expect(1).toBe(1)',
+        '  })',
+        '})',
+        '',
+      ].join('\n'),
+      'e2e/hooks.spec.ts',
+    )
+    expect(good.messages.map((m) => m.ruleId)).not.toContain('halint/no-test-without-assertion')
+
+    const bad = await lintSample(
+      'it.concurrent(\'missing assertion\', () => {\n  const x = 1\n  void x\n})\n',
+      'src/concurrent.test.ts',
+    )
+    expect(bad.messages.map((m) => m.ruleId)).toContain('halint/no-test-without-assertion')
+  })
+
+  it('Point 3: allows spread-prop wrapper components, non-DOM role props, and mocks in tests', async () => {
+    const wrappers = await lintSample(
+      [
+        'interface Props { className?: string; children?: unknown }',
+        'export function CardTitle({ className, ...props }: Props) {',
+        '  return <h3 className={className} {...props} />',
+        '}',
+        'export function LinkWrapper(props: Props) {',
+        '  return <a href="/x" {...props} />',
+        '}',
+        'export function LabelWrapper(props: Props) {',
+        '  return <label {...props} />',
+        '}',
+        'export function FrameWrapper(props: Props) {',
+        '  return <iframe {...props} />',
+        '}',
+        'export function ImgWrapper(props: Props) {',
+        '  return <img src="/a.png" {...props} />',
+        '}',
+        'declare function ApprovalTable(props: { role: string }): unknown',
+        'export function Page() {',
+        '  return <ApprovalTable role="approver" />',
+        '}',
+        '',
+      ].join('\n'),
+      'src/wrappers.tsx',
+      { react: true },
+    )
+    const wrapperA11y = wrappers.messages.filter((m) => m.ruleId?.startsWith('jsx-a11y-x/'))
+    expect(wrapperA11y).toEqual([])
+
+    const testMocks = await lintSample(
+      [
+        'it(\'renders mock\', () => {',
+        '  const el = <a>mock</a>',
+        '  expect(el).toBeDefined()',
+        '})',
+        '',
+      ].join('\n'),
+      'src/mock.test.tsx',
+      { react: true },
+    )
+    expect(testMocks.messages.filter((m) => m.ruleId?.startsWith('jsx-a11y-x/'))).toEqual([])
+  })
+
+  it('Point 4: allows setTimeout executor return, globalThis double cast, async GET without await, and await-in-loop in scripts', async () => {
+    const srcResult = await lintSample(
+      [
+        'export function delay(ms: number) {',
+        '  return new Promise((resolve) => setTimeout(resolve, ms))',
+        '}',
+        'const g = globalThis as unknown as { prisma?: unknown }',
+        'export async function GET() {',
+        '  return g',
+        '}',
+        '',
+      ].join('\n'),
+      'src/route.ts',
+    )
+    const srcRules = srcResult.messages.map((m) => m.ruleId)
+    expect(srcRules).not.toContain('no-promise-executor-return')
+    expect(srcRules).not.toContain('halint/no-double-cast')
+    expect(srcRules).not.toContain('@typescript-eslint/require-await')
+
+    const scriptResult = await lintSample(
+      [
+        'export async function run(items: number[]) {',
+        '  for (const item of items) {',
+        '    await Promise.resolve(item)',
+        '  }',
+        '}',
+        '',
+      ].join('\n'),
+      'scripts/migrate.ts',
+    )
+    expect(scriptResult.messages.map((m) => m.ruleId)).not.toContain('no-await-in-loop')
+  })
+})

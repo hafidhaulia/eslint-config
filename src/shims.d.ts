@@ -1,7 +1,8 @@
 declare module 'eslint-plugin-jsx-a11y-x' {
-  import type { Linter } from 'eslint'
+  import type { ESLint, Linter, Rule } from 'eslint'
 
-  const plugin: {
+  const plugin: ESLint.Plugin & {
+    rules: Record<string, Rule.RuleModule>
     configs: {
       recommended: Linter.Config
       strict: Linter.Config

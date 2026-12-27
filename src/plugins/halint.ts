@@ -1,6 +1,19 @@
 import type { ESLint, Rule } from 'eslint'
 
 const TEST_CASE_IDENTIFIERS = new Set(['it', 'test'])
+const TEST_CASE_MODIFIERS = new Set([
+  'concurrent',
+  'each',
+  'fail',
+  'failing',
+  'fails',
+  'for',
+  'only',
+  'runIf',
+  'sequential',
+  'skip',
+  'skipIf',
+])
 const TEST_IDENTIFIERS = new Set(['describe', 'it', 'test', 'suite', 'context', 'specify'])
 const ASSERTION_CALL_RE = /^(?:expect|assert)/
 const FOCUSED_TEST_IDENTIFIERS = new Set(['fit', 'fdescribe'])
@@ -116,9 +129,14 @@ const noDoubleCast: Rule.RuleModule = {
   create(context) {
     return {
       TSAsExpression(node: Rule.Node) {
-        const inner = Reflect.get(node, 'expression') as { type?: string, typeAnnotation?: { type?: string } } | undefined
+        const inner = Reflect.get(node, 'expression') as {
+          type?: string
+          expression?: { type?: string, name?: string }
+          typeAnnotation?: { type?: string }
+        } | undefined
         if (
           inner?.type === 'TSAsExpression'
+          && !(inner.expression?.type === 'Identifier' && inner.expression.name === 'globalThis')
           && inner.typeAnnotation?.type
           && DOUBLE_CAST_INTERMEDIATE_TYPES.has(inner.typeAnnotation.type)
         ) {
@@ -370,6 +388,17 @@ const noEmptyErrorMessage: Rule.RuleModule = {
   },
 }
 
+function isTestCaseCallee(callee: Rule.Node): boolean {
+  let current: Rule.Node = callee
+  while (current.type === 'MemberExpression') {
+    if (current.property.type !== 'Identifier' || !TEST_CASE_MODIFIERS.has(current.property.name)) {
+      return false
+    }
+    current = current.object as Rule.Node
+  }
+  return current.type === 'Identifier' && TEST_CASE_IDENTIFIERS.has(current.name)
+}
+
 const noTestWithoutAssertion: Rule.RuleModule = {
   meta: {
     type: 'problem',
@@ -385,14 +414,7 @@ const noTestWithoutAssertion: Rule.RuleModule = {
     return {
       CallExpression(node) {
         const callee = node.callee.type === 'CallExpression' ? node.callee.callee : node.callee
-        if (hasMemberProperty(callee as Rule.Node, TEST_CASE_IDENTIFIERS, 'todo')) {
-          return
-        }
-        let root: Rule.Node = callee as Rule.Node
-        while (root.type === 'MemberExpression') {
-          root = root.object as Rule.Node
-        }
-        if (root.type !== 'Identifier' || !TEST_CASE_IDENTIFIERS.has(root.name)) {
+        if (!isTestCaseCallee(callee as Rule.Node)) {
           return
         }
         const callback = node.arguments.find(

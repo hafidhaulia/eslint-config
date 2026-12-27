@@ -101,7 +101,6 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
         'curly': ['error', 'all'],
         'no-constant-binary-expression': 'error',
         'no-constructor-return': 'error',
-        'no-promise-executor-return': 'error',
         'no-return-assign': ['error', 'except-parens'],
         'no-self-compare': 'error',
         'no-template-curly-in-string': 'warn',
@@ -140,6 +139,7 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
       files: ['**/scripts/**/*', '**/bin/**/*'],
       rules: {
         'no-console': 'off',
+        'no-await-in-loop': 'off',
       },
     },
     {
@@ -154,7 +154,6 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
       rules: {
         'no-console': 'off',
         'no-await-in-loop': 'off',
-        'no-promise-executor-return': 'off',
         'no-script-url': 'off',
         'no-implied-eval': 'off',
         'no-new-func': 'off',

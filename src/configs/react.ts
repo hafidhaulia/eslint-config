@@ -6,6 +6,63 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { GLOB_SRC, GLOB_TESTS, GLOB_TS_ALL } from '../globs'
 
 import type { ConfigItem, OptionsReact } from '../types'
+import type { ESLint, Rule } from 'eslint'
+
+const SPREAD_AWARE_A11Y_RULES = new Set([
+  'heading-has-content',
+  'anchor-has-content',
+  'label-has-associated-control',
+  'iframe-has-title',
+  'alt-text',
+])
+
+function hasSpreadAttribute(node: unknown): boolean {
+  if (!node || typeof node !== 'object') {
+    return false
+  }
+  const astNode = node as {
+    type?: string
+    attributes?: { type?: string }[]
+    openingElement?: { attributes?: { type?: string }[] }
+  }
+  if (astNode.type === 'JSXOpeningElement') {
+    return Boolean(astNode.attributes?.some((attr) => attr.type === 'JSXSpreadAttribute'))
+  }
+  if (astNode.type === 'JSXElement') {
+    return Boolean(astNode.openingElement?.attributes?.some((attr) => attr.type === 'JSXSpreadAttribute'))
+  }
+  return false
+}
+
+function ignoreSpreadProps(rule: Rule.RuleModule): Rule.RuleModule {
+  return {
+    meta: rule.meta,
+    create(context) {
+      const wrappedContext = Object.create(context, {
+        report: {
+          value(descriptor: Rule.ReportDescriptor) {
+            if ('node' in descriptor && hasSpreadAttribute(descriptor.node)) {
+              return
+            }
+            context.report(descriptor)
+          },
+        },
+      }) as Rule.RuleContext
+      return rule.create(wrappedContext)
+    },
+  }
+}
+
+function buildA11yPlugin(): ESLint.Plugin {
+  const rules: Record<string, Rule.RuleModule> = {}
+  for (const [name, rule] of Object.entries(jsxA11y.rules)) {
+    rules[name] = SPREAD_AWARE_A11Y_RULES.has(name) ? ignoreSpreadProps(rule) : rule
+  }
+  return {
+    meta: jsxA11y.meta,
+    rules,
+  }
+}
 
 export interface ReactOptions extends OptionsReact {
   typescript?: boolean
@@ -32,6 +89,13 @@ export function reactConfig(options: ReactOptions = {}): ConfigItem[] {
             ...jsxA11y.configs.recommended,
             name: 'halint/react/a11y',
             files: GLOB_SRC,
+            plugins: {
+              'jsx-a11y-x': buildA11yPlugin(),
+            },
+            rules: {
+              ...jsxA11y.configs.recommended.rules,
+              'jsx-a11y-x/aria-role': ['error', { ignoreNonDOM: true }] as ['error', { ignoreNonDOM: boolean }],
+            },
           },
         ]
       : []),
@@ -80,11 +144,18 @@ export function reactConfig(options: ReactOptions = {}): ConfigItem[] {
     })
   }
 
+  const disabledA11yRules = options.a11y === false
+    ? {}
+    : Object.fromEntries(
+        Object.keys(jsxA11y.configs.recommended.rules ?? {}).map((rule) => [rule, 'off' as const]),
+      )
+
   configs.push({
     name: 'halint/react/tests',
     files: GLOB_TESTS,
     rules: {
       'react-hooks/globals': 'off',
+      ...disabledA11yRules,
     },
   })
 
