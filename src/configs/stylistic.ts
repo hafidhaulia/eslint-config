@@ -28,6 +28,7 @@ export function stylisticConfig(options: OptionsStylistic = {}): ConfigItem[] {
           ? ['error', 'as-needed', { requireForBlockBody: true }]
           : ['error', arrowParens],
         '@stylistic/brace-style': ['error', braceStyle, { allowSingleLine: false }],
+        '@stylistic/indent-binary-ops': 'off',
         '@stylistic/jsx-one-expression-per-line': 'off',
         ...options.overrides,
       },

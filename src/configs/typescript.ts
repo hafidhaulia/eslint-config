@@ -1,38 +1,45 @@
-import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 
+import ts from 'typescript'
 import tseslint from 'typescript-eslint'
 
 import { GLOB_TS_ALL, GLOB_VUE } from '../globs'
 
 import type { ConfigItem, OptionsTypeScript } from '../types'
 
-const GLOB_TS_TESTS = ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/*.spec.tsx']
+const GLOB_TS_TESTS = [
+  '**/__tests__/**/*.?([cm])ts?(x)',
+  '**/__mocks__/**/*.?([cm])ts?(x)',
+  '**/e2e/**/*.?([cm])ts?(x)',
+  '**/*.test.?([cm])ts?(x)',
+  '**/*.spec.?([cm])ts?(x)',
+]
 
-function hasStrictNullChecks(tsconfigRootDir: string): boolean {
+export function hasStrictNullChecks(tsconfigRootDir: string): boolean {
+  const tsconfigPath = join(tsconfigRootDir, 'tsconfig.json')
   try {
-    const raw = readFileSync(join(tsconfigRootDir, 'tsconfig.json'), 'utf8')
-    const stripped = raw
-      .replaceAll(/\/\*[\s\S]*?\*\//g, '')
-      .replaceAll(/^\s*\/\/.*$/gm, '')
-      .replaceAll(/,\s*([}\]])/g, '$1')
-    const parsed = JSON.parse(stripped) as {
-      compilerOptions?: {
-        strict?: boolean
-        strictNullChecks?: boolean
-      }
+    const configFile = ts.readConfigFile(tsconfigPath, ts.sys.readFile)
+    if (configFile.error || !configFile.config) {
+      return false
     }
-    const opts = parsed.compilerOptions
-    if (typeof opts?.strictNullChecks === 'boolean') {
+    const parsed = ts.parseJsonConfigFileContent(
+      configFile.config,
+      ts.sys,
+      tsconfigRootDir,
+      undefined,
+      tsconfigPath,
+    )
+    const opts = parsed.options
+    if (typeof opts.strictNullChecks === 'boolean') {
       return opts.strictNullChecks
     }
-    if (typeof opts?.strict === 'boolean') {
+    if (typeof opts.strict === 'boolean') {
       return opts.strict
     }
-    return true
+    return false
   } catch {
-    return true
+    return false
   }
 }
 
@@ -116,6 +123,9 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
             varsIgnorePattern: '^_',
           },
         ],
+        '@typescript-eslint/no-empty-function': 'error',
+        'halint/no-double-cast': 'error',
+        'halint/no-unvalidated-json-parse': 'error',
         ...options.overrides,
       },
     },
@@ -147,6 +157,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       },
       rules: {
         '@typescript-eslint/await-thenable': 'error',
+        '@typescript-eslint/no-deprecated': 'error',
         '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: true }],
         '@typescript-eslint/no-implied-eval': 'error',
         '@typescript-eslint/no-misused-promises': [
