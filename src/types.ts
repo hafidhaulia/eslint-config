@@ -39,6 +39,12 @@ export interface OptionsReact {
    */
   refresh?: boolean | 'vite' | 'next'
   /**
+   * Enable accessibility rules via `eslint-plugin-jsx-a11y-x`.
+   *
+   * @default true
+   */
+  a11y?: boolean
+  /**
    * Extra rules merged on top of the React rules.
    */
   overrides?: Rules

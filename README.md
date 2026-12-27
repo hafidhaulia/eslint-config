@@ -189,13 +189,13 @@ export default halint(
 
 | Preset | Default | What it does |
 | --- | --- | --- |
-| JavaScript | ✅ | `@eslint/js` recommended + safety rules (`no-debugger`, `no-alert`, `no-eval`/`no-new-func`, `eqeqeq`, `no-console` as warning, TODO/FIXME warnings) |
+| JavaScript | ✅ | `@eslint/js` recommended + safety rules (`no-debugger`, `no-alert`, `no-eval`/`no-new-func`, `eqeqeq`, `no-console` as error, TODO/FIXME errors, `regexp/no-super-linear-backtracking`) |
 | TypeScript | auto | `typescript-eslint` recommended + no `any`, no `@ts-ignore` without description, inline type imports, no unused vars, no non-null `!`, guarded type assertions; type-aware unsafe/async rules are on by default |
 | Imports | ✅ | Import ordering, grouping, deduplication, newline rules, and no self-imports |
 | Stylistic | ✅ | 2-space indent, single quotes, no semicolons, trailing commas, always arrow parens |
 | ESLint comments | ✅ | No blanket `eslint-disable`; disable comments require a description |
 | Vue | auto | `eslint-plugin-vue` recommended + SFC block order, script setup conventions, and no prop mutation |
-| React | auto | `@eslint-react` recommended + official `react-hooks` compiler rules, optional React Refresh; type-aware adds `no-leaked-conditional-rendering` |
+| React | auto | `@eslint-react` recommended + official `react-hooks` compiler rules + `eslint-plugin-jsx-a11y-x` (`a11y: false` to disable), optional React Refresh; type-aware adds `no-leaked-conditional-rendering` |
 | ReactLynx | auto | Official ReactLynx setup: `react-hooks` recommended-latest + `react-refresh`, no `@eslint-react` |
 | JSON | ✅ | `jsonc` recommended + sorted `package.json` keys and dependencies |
 | YAML | ✅ | `yml` recommended + 2-space indent and single quotes |
@@ -214,6 +214,7 @@ Default ignores include `dist`, `build`, `coverage`, `.next`, `.nuxt`, `.output`
 | `halint/no-silent-catch` | Require `catch` and `.catch()` handlers to use the error, rethrow, log, or include `// expected: <why>` |
 | `halint/no-only-tests` | Disallow `.only`, `fit`, and `fdescribe` in tests |
 | `halint/no-skipped-tests` | Disallow `.skip`, `.skip.each`, `xit`, `xdescribe`, and `xtest` in tests |
+| `halint/no-test-without-assertion` | Require at least one `expect*` or `assert*` call in inline `it`/`test` callbacks (ignores `it.todo`) |
 | `halint/no-unfinished-error` | Disallow throwing built-in errors with `Not implemented` or leading `TODO` messages |
 | `halint/no-empty-error-message` | Disallow `new Error()` (and other built-in error classes) without a message |
 
@@ -545,6 +546,19 @@ Konsepnya sederhana: semua aturan ketat aktif secara default. Kalau ada yang tid
 ### Catatan keamanan dependency
 
 Install default hanya membawa satu advisory low dari `@eslint/markdown` → `katex` (khusus parsing math, belum ada fix upstream). Preset `formatters` bersifat opsional; saat ini rantai `eslint-plugin-format` → `oxfmt` → `tinypool@2.1.0` punya advisory critical, jadi aktifkan hanya jika perlu atau tambahkan override `tinypool: ^2.2.0` di `pnpm-workspace.yaml`.
+
+## Changelog
+
+### `0.2.0`
+
+- **New guardrails:**
+  - `halint/no-test-without-assertion`: flags inline `it`/`test` callbacks without an `expect*` or `assert*` call.
+  - `regexp/no-super-linear-backtracking` (from `eslint-plugin-regexp`, autofix disabled): flags catastrophic-backtracking regular expressions.
+  - `jsx-a11y-x/*` recommended rules (from `eslint-plugin-jsx-a11y-x`): enabled when React is active; disable with `react: { a11y: false }`.
+- **False-positive fixes:**
+  - Unified `GLOB_TESTS` and `GLOB_TS_TESTS` to include `**/e2e/**` and `**/__mocks__/**`.
+  - Disabled `no-console` in `**/scripts/**` and `**/bin/**`; set `no-use-before-define` `variables: false`; allowed `import()` type annotations in `**/*.d.ts`.
+  - Relaxed test-only false positives (`no-promise-executor-return`, `@typescript-eslint/consistent-type-assertions`, `react-hooks/globals`, `no-script-url`, `no-implied-eval`, `@typescript-eslint/no-implied-eval`, `no-new-func`, `@typescript-eslint/no-require-imports`, `@typescript-eslint/only-throw-error`).
 
 ## License
 
