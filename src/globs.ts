@@ -8,4 +8,17 @@ export const GLOB_VUE = ['**/*.vue']
 export const GLOB_JSON = ['**/*.json', '**/*.json5', '**/*.jsonc']
 export const GLOB_YAML = ['**/*.yaml', '**/*.yml']
 export const GLOB_MARKDOWN = ['**/*.md']
-export const GLOB_TESTS = ['**/__tests__/**/*', '**/*.test.*', '**/*.spec.*']
+export const GLOB_TESTS = [
+  '**/__tests__/**/*',
+  '**/__mocks__/**/*',
+  '**/e2e/**/*',
+  '**/*.test.*',
+  '**/*.spec.*',
+]
+export const GLOB_TS_TESTS = [
+  '**/__tests__/**/*.?([cm])ts?(x)',
+  '**/__mocks__/**/*.?([cm])ts?(x)',
+  '**/e2e/**/*.?([cm])ts?(x)',
+  '**/*.test.?([cm])ts?(x)',
+  '**/*.spec.?([cm])ts?(x)',
+]

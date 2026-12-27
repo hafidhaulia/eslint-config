@@ -1,6 +1,8 @@
 import type { ESLint, Rule } from 'eslint'
 
+const TEST_CASE_IDENTIFIERS = new Set(['it', 'test'])
 const TEST_IDENTIFIERS = new Set(['describe', 'it', 'test', 'suite', 'context', 'specify'])
+const ASSERTION_CALL_RE = /^(?:expect|assert)/
 const FOCUSED_TEST_IDENTIFIERS = new Set(['fit', 'fdescribe'])
 const SKIPPED_TEST_IDENTIFIERS = new Set(['xdescribe', 'xit', 'xtest'])
 const UNFINISHED_ERROR_PATTERN = /\bnot implemented\b|^\s*todo\b/i
@@ -368,6 +370,100 @@ const noEmptyErrorMessage: Rule.RuleModule = {
   },
 }
 
+const noTestWithoutAssertion: Rule.RuleModule = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Require at least one `expect*` or `assert*` call in `it` and `test` callbacks.',
+    },
+    schema: [],
+    messages: {
+      noTestWithoutAssertion: 'Test has no assertion. Call `expect(...)` or an `expect*`/`assert*` helper.',
+    },
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const callee = node.callee.type === 'CallExpression' ? node.callee.callee : node.callee
+        if (hasMemberProperty(callee as Rule.Node, TEST_CASE_IDENTIFIERS, 'todo')) {
+          return
+        }
+        let root: Rule.Node = callee as Rule.Node
+        while (root.type === 'MemberExpression') {
+          root = root.object as Rule.Node
+        }
+        if (root.type !== 'Identifier' || !TEST_CASE_IDENTIFIERS.has(root.name)) {
+          return
+        }
+        const callback = node.arguments.find(
+          (arg) => arg.type === 'ArrowFunctionExpression' || arg.type === 'FunctionExpression',
+        )
+        if (!callback) {
+          return
+        }
+        if (!hasAssertionCall(callback.body as Rule.Node)) {
+          context.report({
+            node,
+            messageId: 'noTestWithoutAssertion',
+          })
+        }
+      },
+    }
+  },
+}
+
+function isAssertionCall(node: Rule.Node): boolean {
+  if (node.type !== 'CallExpression') {
+    return false
+  }
+  const callee = node.callee
+  if (callee.type === 'Identifier') {
+    return ASSERTION_CALL_RE.test(callee.name)
+  }
+  if (callee.type === 'MemberExpression') {
+    if (callee.property.type === 'Identifier' && ASSERTION_CALL_RE.test(callee.property.name)) {
+      return true
+    }
+    let root: Rule.Node = callee.object as Rule.Node
+    while (root.type === 'MemberExpression') {
+      root = root.object as Rule.Node
+    }
+    return root.type === 'Identifier' && ASSERTION_CALL_RE.test(root.name)
+  }
+  return false
+}
+
+function hasAssertionCall(root: Rule.Node): boolean {
+  let found = false
+  const visit = (node: unknown): void => {
+    if (found || !node || typeof node !== 'object') {
+      return
+    }
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        visit(item)
+      }
+      return
+    }
+    const astNode = node as Rule.Node & Record<string, unknown>
+    if (typeof astNode.type !== 'string') {
+      return
+    }
+    if (isAssertionCall(astNode)) {
+      found = true
+      return
+    }
+    for (const [key, value] of Object.entries(astNode)) {
+      if (AST_CHILD_SKIP_KEYS.has(key)) {
+        continue
+      }
+      visit(value)
+    }
+  }
+  visit(root)
+  return found
+}
+
 export const halintPlugin: ESLint.Plugin = {
   meta: {
     name: 'halint',
@@ -378,6 +474,7 @@ export const halintPlugin: ESLint.Plugin = {
     'no-silent-catch': noSilentCatch,
     'no-only-tests': noOnlyTests,
     'no-skipped-tests': noSkippedTests,
+    'no-test-without-assertion': noTestWithoutAssertion,
     'no-unfinished-error': noUnfinishedError,
     'no-empty-error-message': noEmptyErrorMessage,
   },

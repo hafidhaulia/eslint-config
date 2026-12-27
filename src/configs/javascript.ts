@@ -1,10 +1,48 @@
 import js from '@eslint/js'
+import regexpPlugin from 'eslint-plugin-regexp'
 import globals from 'globals'
 
 import { GLOB_SRC, GLOB_TESTS, GLOB_VUE } from '../globs'
 import { halintPlugin } from '../plugins/halint'
 
 import type { ConfigItem, Rules } from '../types'
+import type { ESLint, Rule } from 'eslint'
+
+interface RegexpRuleLike {
+  meta?: Rule.RuleMetaData
+  create: (context: never) => Rule.RuleListener
+}
+
+function withoutAutoFix(rule: RegexpRuleLike): Rule.RuleModule {
+  return {
+    meta: {
+      ...rule.meta,
+      fixable: undefined,
+    },
+    create(context) {
+      const wrappedContext = Object.create(context, {
+        report: {
+          value(descriptor: Rule.ReportDescriptor) {
+            context.report({ ...descriptor, fix: undefined })
+          },
+        },
+      }) as never
+      return rule.create(wrappedContext)
+    },
+  }
+}
+
+const backtrackingRule = regexpPlugin.rules['no-super-linear-backtracking']
+if (!backtrackingRule) {
+  throw new Error('eslint-plugin-regexp is missing no-super-linear-backtracking rule')
+}
+
+const regexpGuardrailPlugin: ESLint.Plugin = {
+  meta: regexpPlugin.meta,
+  rules: {
+    'no-super-linear-backtracking': withoutAutoFix(backtrackingRule),
+  },
+}
 
 export interface JavaScriptOptions {
   overrides?: Rules
@@ -22,6 +60,7 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
       files: [...GLOB_SRC, ...GLOB_VUE],
       plugins: {
         halint: halintPlugin,
+        regexp: regexpGuardrailPlugin,
       },
       languageOptions: {
         ecmaVersion: 'latest',
@@ -70,7 +109,7 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
         'no-unreachable-loop': 'error',
         'array-callback-return': 'error',
         'prefer-promise-reject-errors': 'error',
-        'no-use-before-define': ['error', { functions: false, classes: true, variables: true }],
+        'no-use-before-define': ['error', { functions: false, classes: true, variables: false }],
         'no-new-wrappers': 'error',
         'no-sequences': 'error',
         'no-extend-native': 'error',
@@ -89,10 +128,18 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
         'halint/no-silent-catch': 'error',
         'halint/no-unfinished-error': 'error',
         'halint/no-empty-error-message': 'error',
+        'regexp/no-super-linear-backtracking': 'error',
         'complexity': ['warn', 15],
         'max-depth': ['warn', 4],
         'max-lines-per-function': ['warn', { max: 120, skipBlankLines: true, skipComments: true }],
         ...options.overrides,
+      },
+    },
+    {
+      name: 'halint/javascript/scripts',
+      files: ['**/scripts/**/*', '**/bin/**/*'],
+      rules: {
+        'no-console': 'off',
       },
     },
     {
@@ -107,9 +154,14 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
       rules: {
         'no-console': 'off',
         'no-await-in-loop': 'off',
+        'no-promise-executor-return': 'off',
+        'no-script-url': 'off',
+        'no-implied-eval': 'off',
+        'no-new-func': 'off',
         'max-lines-per-function': 'off',
         'halint/no-only-tests': 'error',
         'halint/no-skipped-tests': 'error',
+        'halint/no-test-without-assertion': 'error',
       },
     },
   ]

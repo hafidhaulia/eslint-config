@@ -5,17 +5,9 @@ import process from 'node:process'
 import ts from 'typescript'
 import tseslint from 'typescript-eslint'
 
-import { GLOB_TS_ALL, GLOB_VUE } from '../globs'
+import { GLOB_TS_ALL, GLOB_TS_TESTS, GLOB_VUE } from '../globs'
 
 import type { ConfigItem, OptionsTypeScript } from '../types'
-
-const GLOB_TS_TESTS = [
-  '**/__tests__/**/*.?([cm])ts?(x)',
-  '**/__mocks__/**/*.?([cm])ts?(x)',
-  '**/e2e/**/*.?([cm])ts?(x)',
-  '**/*.test.?([cm])ts?(x)',
-  '**/*.spec.?([cm])ts?(x)',
-]
 
 const TS_FILE_RE = /\.[cm]?tsx?$/
 const tsconfigCache = new Map<string, { files: Set<string>, cachedAt: number }>()
@@ -229,6 +221,14 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       name: 'halint/typescript/declarations',
       files: ['**/*.d.ts', '**/*.d.mts', '**/*.d.cts'],
       rules: {
+        '@typescript-eslint/consistent-type-imports': [
+          'error',
+          {
+            prefer: 'type-imports',
+            fixStyle: 'separate-type-imports',
+            disallowTypeAnnotations: false,
+          },
+        ],
         '@typescript-eslint/no-empty-object-type': 'off',
         '@typescript-eslint/no-explicit-any': 'off',
         '@typescript-eslint/no-non-null-assertion': 'off',
@@ -305,6 +305,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
     name: 'halint/typescript/tests',
     files: GLOB_TS_TESTS,
     rules: {
+      '@typescript-eslint/consistent-type-assertions': 'off',
       '@typescript-eslint/consistent-type-imports': [
         'error',
         {
@@ -315,13 +316,16 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       ],
       '@typescript-eslint/no-empty-function': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-implied-eval': 'off',
       '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-require-imports': 'off',
       '@typescript-eslint/no-unnecessary-type-assertion': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
       '@typescript-eslint/no-unsafe-call': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',
       '@typescript-eslint/no-unsafe-return': 'off',
+      '@typescript-eslint/only-throw-error': 'off',
       '@typescript-eslint/require-await': 'off',
       'halint/no-double-cast': 'off',
     },

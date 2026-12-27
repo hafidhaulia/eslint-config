@@ -1,8 +1,9 @@
 import eslintReact from '@eslint-react/eslint-plugin'
+import jsxA11y from 'eslint-plugin-jsx-a11y-x'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
-import { GLOB_SRC, GLOB_TS_ALL } from '../globs'
+import { GLOB_SRC, GLOB_TESTS, GLOB_TS_ALL } from '../globs'
 
 import type { ConfigItem, OptionsReact } from '../types'
 
@@ -25,6 +26,15 @@ export function reactConfig(options: ReactOptions = {}): ConfigItem[] {
       name: 'halint/react/hooks',
       files: GLOB_SRC,
     },
+    ...(options.a11y !== false
+      ? [
+          {
+            ...jsxA11y.configs.recommended,
+            name: 'halint/react/a11y',
+            files: GLOB_SRC,
+          },
+        ]
+      : []),
   ]
 
   if (options.typeAware) {
@@ -69,6 +79,14 @@ export function reactConfig(options: ReactOptions = {}): ConfigItem[] {
       files: GLOB_SRC,
     })
   }
+
+  configs.push({
+    name: 'halint/react/tests',
+    files: GLOB_TESTS,
+    rules: {
+      'react-hooks/globals': 'off',
+    },
+  })
 
   return configs
 }
