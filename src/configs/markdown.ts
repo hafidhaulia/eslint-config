@@ -9,9 +9,13 @@ export function markdownConfig(): ConfigItem[] {
     {
       name: 'halint/markdown/code-blocks',
       files: ['**/*.md/**'],
+      linterOptions: {
+        reportUnusedDisableDirectives: 'off',
+      },
       rules: {
         'no-unused-vars': 'off',
         '@typescript-eslint/no-unused-vars': 'off',
+        'import-x/no-unresolved': 'off',
       },
     },
   ]

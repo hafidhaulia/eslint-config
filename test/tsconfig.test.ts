@@ -84,12 +84,13 @@ describe('hasStrictNullChecks', () => {
         },
       }),
     )
-    expect(hasStrictNullChecks(unsetDir)).toBe(false)
+    expect(hasStrictNullChecks(unsetDir, '6.0')).toBe(true)
+    expect(hasStrictNullChecks(unsetDir, '5.8')).toBe(false)
 
     const missingDir = createTempDir()
     expect(hasStrictNullChecks(missingDir)).toBe(false)
 
-    const configs = typescript({ typeAware: true, tsconfigRootDir: unsetDir })
+    const configs = typescript({ typeAware: true, tsconfigRootDir: missingDir })
     const typeAware = configs.find((c) => c.name === 'halint/typescript/type-aware')
     expect(typeAware?.rules?.['@typescript-eslint/no-unnecessary-condition']).toBeUndefined()
     expect(typeAware?.rules?.['@typescript-eslint/no-unnecessary-type-assertion']).toBeUndefined()

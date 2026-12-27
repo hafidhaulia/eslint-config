@@ -3,26 +3,77 @@ import type { ESLint, Rule } from 'eslint'
 const TEST_IDENTIFIERS = new Set(['describe', 'it', 'test', 'suite', 'context', 'specify'])
 const FOCUSED_TEST_IDENTIFIERS = new Set(['fit', 'fdescribe'])
 const SKIPPED_TEST_IDENTIFIERS = new Set(['xdescribe', 'xit', 'xtest'])
-const UNFINISHED_ERROR_PATTERN = /\b(?:not implemented|todo)\b/i
+const UNFINISHED_ERROR_PATTERN = /\bnot implemented\b|^\s*todo\b/i
 const EXPECTED_CATCH_COMMENT = /^\s*expected:\s*\S/i
+const DOUBLE_CAST_INTERMEDIATE_TYPES = new Set(['TSUnknownKeyword', 'TSNeverKeyword', 'TSAnyKeyword'])
+const BUILTIN_ERROR_CLASSES = new Set([
+  'Error',
+  'TypeError',
+  'RangeError',
+  'SyntaxError',
+  'ReferenceError',
+  'URIError',
+  'EvalError',
+  'AggregateError',
+])
 
-function isVoidOfIdentifier(stmt: Rule.Node, paramName: string | null): boolean {
-  if (stmt.type !== 'ExpressionStatement') {
-    return false
-  }
-  const expr = stmt.expression
-  if (expr.type !== 'UnaryExpression' || expr.operator !== 'void') {
-    return false
-  }
-  return paramName === null || (expr.argument.type === 'Identifier' && expr.argument.name === paramName)
+const AST_CHILD_SKIP_KEYS = new Set(['parent', 'loc', 'range', 'tokens', 'comments'])
+
+function isVoidOfParam(node: Rule.Node, paramName: string | null): boolean {
+  return (
+    node.type === 'UnaryExpression'
+    && node.operator === 'void'
+    && (paramName === null || (node.argument.type === 'Identifier' && node.argument.name === paramName))
+  )
 }
 
-function isSilentBlock(body: Rule.Node[], paramName: string | null): boolean {
-  if (body.length === 0) {
-    return true
+function isLoggingCall(node: Rule.Node): boolean {
+  if (node.type !== 'CallExpression' || node.callee.type !== 'MemberExpression') {
+    return false
   }
-  return body.every((stmt) =>
-    stmt.type === 'ReturnStatement' || isVoidOfIdentifier(stmt, paramName))
+  const obj = node.callee.object
+  return obj.type === 'Identifier' && (obj.name === 'console' || obj.name === 'logger')
+}
+
+function hasHandledError(root: Rule.Node, paramName: string | null): boolean {
+  let handled = false
+  const visit = (node: unknown): void => {
+    if (handled || !node || typeof node !== 'object') {
+      return
+    }
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        visit(item)
+      }
+      return
+    }
+    const astNode = node as Rule.Node & Record<string, unknown>
+    if (typeof astNode.type !== 'string') {
+      return
+    }
+    if (astNode.type === 'ThrowStatement' || isLoggingCall(astNode)) {
+      handled = true
+      return
+    }
+    if (isVoidOfParam(astNode, paramName)) {
+      return
+    }
+    if (paramName !== null && astNode.type === 'Identifier' && astNode.name === paramName) {
+      handled = true
+      return
+    }
+    for (const [key, value] of Object.entries(astNode)) {
+      if (AST_CHILD_SKIP_KEYS.has(key)) {
+        continue
+      }
+      if (key === 'property' && astNode.type === 'MemberExpression' && !astNode.computed) {
+        continue
+      }
+      visit(value)
+    }
+  }
+  visit(root)
+  return handled
 }
 
 function hasMemberProperty(node: Rule.Node, roots: Set<string>, propName: string): boolean {
@@ -44,13 +95,9 @@ function isSilentCatchHandler(handler: Rule.Node): boolean {
   const firstParam = handler.params[0]
   const paramName = firstParam?.type === 'Identifier' ? firstParam.name : null
   if (handler.body.type === 'BlockStatement') {
-    return isSilentBlock(handler.body.body as Rule.Node[], paramName)
+    return !hasHandledError(handler.body as Rule.Node, paramName)
   }
-  return (
-    handler.body.type === 'Literal'
-    || (handler.body.type === 'Identifier' && handler.body.name === 'undefined')
-    || (handler.body.type === 'UnaryExpression' && handler.body.operator === 'void')
-  )
+  return !hasHandledError(handler.body as Rule.Node, paramName)
 }
 
 const noDoubleCast: Rule.RuleModule = {
@@ -67,12 +114,12 @@ const noDoubleCast: Rule.RuleModule = {
   create(context) {
     return {
       TSAsExpression(node: Rule.Node) {
-        const typeAnnotation = Reflect.get(node, 'typeAnnotation') as { type?: string } | undefined
-        if (typeAnnotation?.type === 'TSUnknownKeyword') {
-          return
-        }
         const inner = Reflect.get(node, 'expression') as { type?: string, typeAnnotation?: { type?: string } } | undefined
-        if (inner?.type === 'TSAsExpression' && inner.typeAnnotation?.type === 'TSUnknownKeyword') {
+        if (
+          inner?.type === 'TSAsExpression'
+          && inner.typeAnnotation?.type
+          && DOUBLE_CAST_INTERMEDIATE_TYPES.has(inner.typeAnnotation.type)
+        ) {
           context.report({
             node,
             messageId: 'noDoubleCast',
@@ -146,7 +193,7 @@ const noSilentCatch: Rule.RuleModule = {
           return
         }
         const paramName = node.param?.type === 'Identifier' ? node.param.name : null
-        if (isSilentBlock(node.body.body as Rule.Node[], paramName)) {
+        if (!hasHandledError(node.body as Rule.Node, paramName)) {
           context.report({
             node,
             messageId: 'noSilentCatch',
@@ -222,13 +269,8 @@ const noSkippedTests: Rule.RuleModule = {
   create(context) {
     return {
       CallExpression(node) {
-        if (
-          node.callee.type === 'MemberExpression'
-          && node.callee.object.type === 'Identifier'
-          && TEST_IDENTIFIERS.has(node.callee.object.name)
-          && node.callee.property.type === 'Identifier'
-          && node.callee.property.name === 'skip'
-        ) {
+        const callee = node.callee.type === 'CallExpression' ? node.callee.callee : node.callee
+        if (hasMemberProperty(callee as Rule.Node, TEST_IDENTIFIERS, 'skip')) {
           const secondArg = node.arguments[1]
           if (secondArg?.type === 'ArrowFunctionExpression' || secondArg?.type === 'FunctionExpression') {
             context.report({
@@ -276,7 +318,7 @@ const noUnfinishedError: Rule.RuleModule = {
             })
             return
           }
-          if (arg.callee.name === 'Error' && arg.arguments.length >= 1) {
+          if (BUILTIN_ERROR_CLASSES.has(arg.callee.name) && arg.arguments.length >= 1) {
             const firstArg = arg.arguments[0]
             if (
               (firstArg?.type === 'Literal'
@@ -313,7 +355,7 @@ const noEmptyErrorMessage: Rule.RuleModule = {
       NewExpression(node) {
         if (
           node.callee.type === 'Identifier'
-          && node.callee.name.endsWith('Error')
+          && BUILTIN_ERROR_CLASSES.has(node.callee.name)
           && node.arguments.length === 0
         ) {
           context.report({

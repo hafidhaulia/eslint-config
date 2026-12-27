@@ -199,6 +199,18 @@ export default halint(
 
 Default ignores include `dist`, `build`, `coverage`, `.next`, `.nuxt`, `.output`, lockfiles, and generated declaration files.
 
+### Guardrail rules (`halint/*`)
+
+| Rule | Description |
+| --- | --- |
+| `halint/no-double-cast` | Disallow double type assertions (`as unknown as T`, `as never as T`, `as any as T`); off in test files |
+| `halint/no-unvalidated-json-parse` | Disallow `JSON.parse(...) as T` except `as unknown` |
+| `halint/no-silent-catch` | Require `catch` and `.catch()` handlers to use the error, rethrow, log, or include `// expected: <why>` |
+| `halint/no-only-tests` | Disallow `.only`, `fit`, and `fdescribe` in tests |
+| `halint/no-skipped-tests` | Disallow `.skip`, `.skip.each`, `xit`, `xdescribe`, and `xtest` in tests |
+| `halint/no-unfinished-error` | Disallow throwing built-in errors with `Not implemented` or leading `TODO` messages |
+| `halint/no-empty-error-message` | Disallow `new Error()` (and other built-in error classes) without a message |
+
 ## Options
 
 ```ts

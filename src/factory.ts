@@ -1,5 +1,6 @@
 import { composer, type FlatConfigComposer } from 'eslint-flat-config-utils'
 import { isPackageExists } from 'local-pkg'
+import tseslint from 'typescript-eslint'
 
 import {
   eslintComments,
@@ -16,7 +17,9 @@ import {
   vueConfig,
   yaml,
 } from './configs'
+import { getTsconfigIncludedFiles } from './configs/typescript'
 import { installGitHook } from './git-hook'
+import { GLOB_TS_ALL } from './globs'
 import { getOptions } from './utils'
 
 import type { ConfigItem, OptionsConfig, UserConfig } from './types'
@@ -93,6 +96,22 @@ export function halint(
 
   if (reactLynxEnabled) {
     configs.push(...reactLynxConfig(getOptions(reactLynxEnabled)))
+  }
+
+  if (typescriptEnabled && typeAware) {
+    const includedFiles = getTsconfigIncludedFiles(tsconfigRootDir)
+    if (includedFiles) {
+      configs.push({
+        ...(tseslint.configs.disableTypeChecked as ConfigItem),
+        name: 'halint/typescript/outside-tsconfig',
+        files: GLOB_TS_ALL,
+        ignores: includedFiles,
+        rules: {
+          ...(tseslint.configs.disableTypeChecked as ConfigItem).rules,
+          ...(reactEnabled ? { '@eslint-react/no-leaked-conditional-rendering': 'off' } : {}),
+        },
+      })
+    }
   }
 
   if (options.json !== false) {

@@ -56,7 +56,7 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm add -D eslint@^9.38.0
+      - run: pnpm add -D eslint@^9.38.0 typescript@^5.8.0
       - run: pnpm test
 
   package:

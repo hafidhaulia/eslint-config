@@ -25,10 +25,10 @@ export function imports(): ConfigItem[] {
       },
       rules: {
         ...recommended.rules,
-        'import-x/no-unresolved': 'off',
+        'import-x/no-unresolved': 'error',
         'import-x/no-named-as-default': 'off',
         'import-x/no-named-as-default-member': 'off',
-        'import-x/no-duplicates': ['error', { 'prefer-inline': true }],
+        'import-x/no-duplicates': ['error', { 'prefer-inline': false }],
         'import-x/first': 'error',
         'import-x/newline-after-import': 'error',
         'import-x/no-mutable-exports': 'error',
