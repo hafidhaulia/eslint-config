@@ -1,4 +1,5 @@
-import importX from 'eslint-plugin-import-x'
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript'
+import importX, { createNodeResolver } from 'eslint-plugin-import-x'
 
 import { GLOB_SRC, GLOB_VUE } from '../globs'
 
@@ -6,7 +7,8 @@ import type { ConfigItem } from '../types'
 
 export function imports(): ConfigItem[] {
   const recommended = importX.flatConfigs.recommended
-  const typescriptSettings = importX.flatConfigs.typescript.settings
+  const { 'import-x/resolver': _removedResolver, ...typescriptSettings }
+    = importX.flatConfigs.typescript.settings ?? {}
 
   return [
     {
@@ -16,12 +18,12 @@ export function imports(): ConfigItem[] {
       settings: {
         ...typescriptSettings,
         'import-x/extensions': ['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.mts', '.cts', '.vue'],
-        'import-x/resolver': {
-          typescript: {
+        'import-x/resolver-next': [
+          createTypeScriptImportResolver({
             alwaysTryTypes: true,
-          },
-          node: true,
-        },
+          }),
+          createNodeResolver(),
+        ],
       },
       rules: {
         ...recommended.rules,
