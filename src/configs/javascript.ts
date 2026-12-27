@@ -43,7 +43,7 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
       },
       rules: {
         'no-alert': 'error',
-        'no-console': ['warn', { allow: ['warn', 'error'] }],
+        'no-console': ['error', { allow: ['warn', 'error'] }],
         'no-debugger': 'error',
         'no-eval': 'error',
         'no-implied-eval': 'error',
@@ -106,6 +106,7 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
       },
       rules: {
         'no-console': 'off',
+        'no-await-in-loop': 'off',
         'max-lines-per-function': 'off',
         'halint/no-only-tests': 'error',
         'halint/no-skipped-tests': 'error',

@@ -1,4 +1,4 @@
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import process from 'node:process'
 
 import ts from 'typescript'
@@ -16,7 +16,31 @@ const GLOB_TS_TESTS = [
   '**/*.spec.?([cm])ts?(x)',
 ]
 
-export function hasStrictNullChecks(tsconfigRootDir: string): boolean {
+export function getTsconfigIncludedFiles(tsconfigRootDir: string): string[] | null {
+  const tsconfigPath = join(tsconfigRootDir, 'tsconfig.json')
+  try {
+    const configFile = ts.readConfigFile(tsconfigPath, ts.sys.readFile)
+    if (configFile.error || !configFile.config) {
+      return null
+    }
+    const parsed = ts.parseJsonConfigFileContent(
+      configFile.config,
+      ts.sys,
+      tsconfigRootDir,
+      undefined,
+      tsconfigPath,
+    )
+    return parsed.fileNames.map((f) => relative(tsconfigRootDir, f).replaceAll('\\', '/'))
+  } catch {
+    // expected: tsconfig may be missing or unreadable
+    return null
+  }
+}
+
+export function hasStrictNullChecks(
+  tsconfigRootDir: string,
+  tsVersion = ts.versionMajorMinor,
+): boolean {
   const tsconfigPath = join(tsconfigRootDir, 'tsconfig.json')
   try {
     const configFile = ts.readConfigFile(tsconfigPath, ts.sys.readFile)
@@ -37,7 +61,8 @@ export function hasStrictNullChecks(tsconfigRootDir: string): boolean {
     if (typeof opts.strict === 'boolean') {
       return opts.strict
     }
-    return false
+    const tsMajor = Number.parseInt(tsVersion.split('.')[0] ?? '0', 10)
+    return tsMajor >= 6
   } catch {
     // expected: tsconfig may be missing or unreadable; fall back to false
     return false
@@ -90,7 +115,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
           'error',
           {
             prefer: 'type-imports',
-            fixStyle: 'inline-type-imports',
+            fixStyle: 'separate-type-imports',
           },
         ],
         '@typescript-eslint/no-empty-object-type': ['error', { allowInterfaces: 'with-single-extends' }],
@@ -214,10 +239,11 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
         'error',
         {
           prefer: 'type-imports',
-          fixStyle: 'inline-type-imports',
+          fixStyle: 'separate-type-imports',
           disallowTypeAnnotations: false,
         },
       ],
+      '@typescript-eslint/no-empty-function': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unnecessary-type-assertion': 'off',
@@ -227,6 +253,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       '@typescript-eslint/no-unsafe-member-access': 'off',
       '@typescript-eslint/no-unsafe-return': 'off',
       '@typescript-eslint/require-await': 'off',
+      'halint/no-double-cast': 'off',
     },
   })
 

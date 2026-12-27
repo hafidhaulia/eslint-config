@@ -52,6 +52,7 @@ export function reactConfig(options: ReactOptions = {}): ConfigItem[] {
       '@eslint-react/unsupported-syntax': 'off',
       '@eslint-react/use-memo': 'off',
       '@eslint-react/no-array-index-key': 'warn',
+      '@eslint-react/dom-no-dangerously-set-innerhtml': 'error',
       'react-hooks/exhaustive-deps': 'error',
       ...options.overrides,
     },
