@@ -64,7 +64,7 @@ describe('installGitHook', () => {
 
   it('does not overwrite an existing hook it does not own', () => {
     const dir = createRepo()
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 
     fs.mkdirSync(path.dirname(hookPath(dir)), { recursive: true })
     fs.writeFileSync(hookPath(dir), '#!/bin/sh\necho custom\n')

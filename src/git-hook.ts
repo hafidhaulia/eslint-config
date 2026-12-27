@@ -100,8 +100,9 @@ export function installGitHook(options: GitHookInstallOptions = {}): void {
 
   try {
     current = fs.readFileSync(hookPath, 'utf8')
-  } catch {
+  } catch (error) {
     // No existing hook.
+    void error
   }
 
   const managedByHalint = current.includes(MARKER)
@@ -126,8 +127,9 @@ export function installGitHook(options: GitHookInstallOptions = {}): void {
 
   try {
     fs.chmodSync(hookPath, 0o755)
-  } catch {
+  } catch (error) {
     // chmod is not supported on every platform; Git for Windows still runs hooks.
+    void error
   }
 
   process.stderr.write(

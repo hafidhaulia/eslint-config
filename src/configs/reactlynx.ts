@@ -56,6 +56,7 @@ export function reactLynxConfig(options: OptionsReactLynx = {}): ConfigItem[] {
             ],
           }
         : {}),
+      'react-hooks/exhaustive-deps': 'error',
       ...options.overrides,
     },
   })

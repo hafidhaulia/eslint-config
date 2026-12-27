@@ -2,6 +2,7 @@ import js from '@eslint/js'
 import globals from 'globals'
 
 import { GLOB_SRC, GLOB_TESTS, GLOB_VUE } from '../globs'
+import { halintPlugin } from '../plugins/halint'
 
 import type { ConfigItem, Rules } from '../types'
 
@@ -19,6 +20,9 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
     {
       name: 'halint/javascript',
       files: [...GLOB_SRC, ...GLOB_VUE],
+      plugins: {
+        halint: halintPlugin,
+      },
       languageOptions: {
         ecmaVersion: 'latest',
         sourceType: 'module',
@@ -73,12 +77,18 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
         'default-case-last': 'error',
         'grouped-accessor-pairs': ['error', 'getBeforeSet'],
         'no-warning-comments': [
-          'warn',
+          'error',
           {
             terms: ['todo', 'fixme', 'hack', 'xxx'],
             location: 'start',
           },
         ],
+        'no-param-reassign': 'error',
+        'no-nested-ternary': 'error',
+        'no-await-in-loop': 'warn',
+        'halint/no-silent-catch': 'error',
+        'halint/no-unfinished-error': 'error',
+        'halint/no-empty-error-message': 'error',
         'complexity': ['warn', 15],
         'max-depth': ['warn', 4],
         'max-lines-per-function': ['warn', { max: 120, skipBlankLines: true, skipComments: true }],
@@ -97,6 +107,8 @@ export function javascript(options: JavaScriptOptions = {}): ConfigItem[] {
       rules: {
         'no-console': 'off',
         'max-lines-per-function': 'off',
+        'halint/no-only-tests': 'error',
+        'halint/no-skipped-tests': 'error',
       },
     },
   ]
