@@ -549,6 +549,14 @@ Install default hanya membawa satu advisory low dari `@eslint/markdown` → `kat
 
 ## Changelog
 
+### `0.2.1`
+
+- **Urgent fixes:**
+  - Restricted `GLOB_TESTS` in `src/globs.ts` to code files (`.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.mts`, `.cts`) so non-code files in `e2e/`, `__tests__/`, or `__mocks__/` no longer crash ESLint.
+  - Restricted `halint/no-test-without-assertion` to `it`/`test` and test-case modifiers (`concurrent`, `each`, `fail`, `failing`, `fails`, `for`, `only`, `runIf`, `sequential`, `skip`, `skipIf`), ignoring hooks (`beforeEach`, `afterEach`, `beforeAll`, `afterAll`, `step`, `describe`).
+  - Ignored JSX spread-prop wrapper reports on `jsx-a11y-x/heading-has-content`, `anchor-has-content`, `label-has-associated-control`, `iframe-has-title`, and `alt-text`; set `jsx-a11y-x/aria-role` `ignoreNonDOM: true`; disabled `jsx-a11y-x/*` in tests.
+  - Disabled `no-promise-executor-return` and `@typescript-eslint/require-await`; allowed `globalThis as unknown as ...` in `halint/no-double-cast`; disabled `no-await-in-loop` in `**/scripts/**` and `**/bin/**`.
+
 ### `0.2.0`
 
 - **New guardrails:**

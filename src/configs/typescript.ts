@@ -281,7 +281,6 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
         '@typescript-eslint/no-unsafe-member-access': 'error',
         '@typescript-eslint/no-unsafe-return': 'error',
         '@typescript-eslint/only-throw-error': 'error',
-        '@typescript-eslint/require-await': 'warn',
         '@typescript-eslint/restrict-template-expressions': [
           'error',
           {
@@ -326,7 +325,6 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       '@typescript-eslint/no-unsafe-member-access': 'off',
       '@typescript-eslint/no-unsafe-return': 'off',
       '@typescript-eslint/only-throw-error': 'off',
-      '@typescript-eslint/require-await': 'off',
       'halint/no-double-cast': 'off',
     },
   })

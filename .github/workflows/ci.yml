@@ -156,6 +156,56 @@ jobs:
           export default halint()
           EOF
 
+      - name: Add 0.2.1 smoke files
+        run: |
+          cd /tmp/smoke/app
+          mkdir -p e2e src/__tests__
+          echo '{"compilerOptions":{"target":"ES2022","module":"ESNext","strict":true}}' > e2e/tsconfig.json
+          echo 'key: value' > e2e/data.yml
+          echo '# E2E' > e2e/README.md
+          echo '{"ok":true}' > src/__tests__/data.json
+          cat <<'EOF' > e2e/login.spec.ts
+          declare const test: {
+            (name: string, fn: () => void): void
+            describe: (name: string, fn: () => void) => void
+            beforeEach: (fn: () => void) => void
+          }
+          declare function expect(val: unknown): { toBe: (v: unknown) => void }
+
+          test.describe('login', () => {
+            test.beforeEach(() => {
+              void 0
+            })
+            test('works', () => {
+              expect(1).toBe(1)
+            })
+          })
+          EOF
+          if [ "${{ matrix.template }}" = "vite-react" ]; then
+            mkdir -p src/components/ui
+            cat <<'EOF' > src/components/ui/card.tsx
+          import type { HTMLAttributes } from 'react'
+
+          export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
+            return <h3 className={className} {...props} />
+          }
+          EOF
+            cat <<'EOF' > src/components/ui/label.tsx
+          import type { LabelHTMLAttributes } from 'react'
+
+          export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
+            return <label className={className} {...props} />
+          }
+          EOF
+            cat <<'EOF' > src/components/ui/pagination.tsx
+          import type { AnchorHTMLAttributes } from 'react'
+
+          export function PaginationLink({ className, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) {
+            return <a className={className} {...props} />
+          }
+          EOF
+          fi
+
       - name: Run ESLint on untouched template and planted floating promise
         run: |
           cd /tmp/smoke/app
@@ -164,10 +214,11 @@ jobs:
             const results = require("/tmp/untouched.json");
             const fatals = results.reduce((sum, r) => sum + r.fatalErrorCount, 0);
             if (fatals > 0) throw new Error("Fatal ESLint errors: " + fatals);
-            const badImports = results.flatMap((r) => r.messages)
-              .map((m) => m.ruleId)
-              .filter((id) => id && id.startsWith("import-x/") && id !== "import-x/order" && id !== "import-x/newline-after-import");
+            const ruleIds = results.flatMap((r) => r.messages).map((m) => m.ruleId).filter(Boolean);
+            const badImports = ruleIds.filter((id) => id.startsWith("import-x/") && id !== "import-x/order" && id !== "import-x/newline-after-import");
             if (badImports.length > 0) throw new Error("Unexpected import-x rules: " + [...new Set(badImports)].join(", "));
+            const badRules = ruleIds.filter((id) => id === "halint/no-test-without-assertion" || id.startsWith("jsx-a11y-x/"));
+            if (badRules.length > 0) throw new Error("Unexpected 0.2.1 rules: " + [...new Set(badRules)].join(", "));
           '
           case "${{ matrix.template }}" in
             vite-react) TARGET="src/main.tsx" ;;
