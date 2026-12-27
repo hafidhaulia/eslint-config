@@ -85,6 +85,7 @@ export function installGitHook(options: GitHookInstallOptions = {}): void {
     root = git(['rev-parse', '--show-toplevel'], cwd)
     hooksPath = git(['rev-parse', '--git-path', 'hooks'], root)
   } catch {
+    // expected: not inside a git repository
     return
   }
 
@@ -101,7 +102,7 @@ export function installGitHook(options: GitHookInstallOptions = {}): void {
   try {
     current = fs.readFileSync(hookPath, 'utf8')
   } catch (error) {
-    // No existing hook.
+    // expected: no existing hook
     void error
   }
 
@@ -128,7 +129,7 @@ export function installGitHook(options: GitHookInstallOptions = {}): void {
   try {
     fs.chmodSync(hookPath, 0o755)
   } catch (error) {
-    // chmod is not supported on every platform; Git for Windows still runs hooks.
+    // expected: chmod is not supported on every platform; Git for Windows still runs hooks
     void error
   }
 
