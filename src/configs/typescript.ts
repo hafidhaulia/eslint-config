@@ -1,4 +1,5 @@
-import { join, relative } from 'node:path'
+import { statSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 
 import ts from 'typescript'
@@ -15,6 +16,59 @@ const GLOB_TS_TESTS = [
   '**/*.test.?([cm])ts?(x)',
   '**/*.spec.?([cm])ts?(x)',
 ]
+
+const TS_FILE_RE = /\.[cm]?tsx?$/
+const tsconfigCache = new Map<string, { files: Set<string>, cachedAt: number }>()
+
+function readTsconfigFiles(tsconfigPath: string): Set<string> | null {
+  try {
+    const configFile = ts.readConfigFile(tsconfigPath, ts.sys.readFile)
+    if (configFile.error || !configFile.config) {
+      return null
+    }
+    const parsed = ts.parseJsonConfigFileContent(
+      configFile.config,
+      ts.sys,
+      dirname(tsconfigPath),
+      undefined,
+      tsconfigPath,
+    )
+    return new Set(parsed.fileNames.map((f) => resolve(f)))
+  } catch {
+    // expected: tsconfig may be missing or unreadable
+    return null
+  }
+}
+
+export function isFileOutsideTsconfig(filePath: string): boolean {
+  if (!TS_FILE_RE.test(filePath)) {
+    return false
+  }
+  const resolvedPath = resolve(filePath)
+  const tsconfigPath = ts.findConfigFile(dirname(resolvedPath), ts.sys.fileExists, 'tsconfig.json')
+  if (!tsconfigPath) {
+    return true
+  }
+
+  let fileMtimeMs = 0
+  try {
+    fileMtimeMs = statSync(resolvedPath).mtimeMs
+  } catch {
+    // expected: file may not exist on disk (e.g. virtual/in-memory lint)
+  }
+
+  let cached = tsconfigCache.get(tsconfigPath)
+  if (!cached || fileMtimeMs > cached.cachedAt) {
+    const files = readTsconfigFiles(tsconfigPath)
+    if (!files) {
+      return true
+    }
+    cached = { files, cachedAt: Date.now() }
+    tsconfigCache.set(tsconfigPath, cached)
+  }
+
+  return !cached.files.has(resolvedPath)
+}
 
 export function getTsconfigIncludedFiles(tsconfigRootDir: string): string[] | null {
   const tsconfigPath = join(tsconfigRootDir, 'tsconfig.json')
