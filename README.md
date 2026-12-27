@@ -25,6 +25,12 @@ If you use TypeScript, make sure it is installed in your project:
 pnpm add -D typescript
 ```
 
+> **Note (TypeScript 7 / `@typescript/native`):** `typescript-eslint` does not yet support TypeScript 7 (used by new Vite templates). If `npm install` fails with `ERESOLVE` or ESLint crashes, install TypeScript 6 alongside the native compiler as recommended by Microsoft so `tsc` stays on TypeScript 7 while ESLint uses TypeScript 6:
+>
+> ```bash
+> npm install -D "typescript@npm:@typescript/typescript6@^6.0.2" "@typescript/native@npm:typescript@^7.0.2"
+> ```
+
 The `formatters` preset is optional and loaded lazily. Enable it only if you need CSS/HTML formatting:
 
 ```bash

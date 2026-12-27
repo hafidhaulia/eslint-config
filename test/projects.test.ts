@@ -190,4 +190,39 @@ describe('project scenarios (0.1.8)', () => {
     expect(unresolved).toHaveLength(1)
     expect(unresolved[0]?.message).toContain('./missing')
   })
+
+  it('follows project references, as in the Vite template, also circular ones', async () => {
+    const root = createTempProject()
+    const compilerOptions = { target: 'ES2022', module: 'ESNext', strict: true }
+    writeProjectFile(root, 'tsconfig.json', JSON.stringify({ files: [], references: [{ path: './tsconfig.app.json' }] }))
+    writeProjectFile(
+      root,
+      'tsconfig.app.json',
+      JSON.stringify({ compilerOptions, include: ['src'], references: [{ path: './tsconfig.json' }] }),
+    )
+    const code = 'export function run() {\n  Promise.resolve(1)\n}\n'
+
+    const { result: inside } = await lintProjectFile(root, writeProjectFile(root, 'src/main.ts', code))
+    expect(inside.messages.map((m) => m.ruleId)).toContain('@typescript-eslint/no-floating-promises')
+
+    const { result: outside } = await lintProjectFile(root, writeProjectFile(root, 'scripts/tool.ts', code))
+    expect(outside.fatalErrorCount).toBe(0)
+  })
+
+  it('accepts the imports of an untouched Vue starter', async () => {
+    const root = createTempProject()
+    writeProjectFile(root, 'tsconfig.json', JSON.stringify({ compilerOptions: { module: 'ESNext', strict: true }, include: ['src'] }))
+    writeProjectFile(root, 'src/HelloWorld.vue', '<script setup lang="ts">\nconst text = \'Hi\'\n</script>\n\n<template>\n  <p>{{ text }}</p>\n</template>\n')
+    writeProjectFile(root, 'src/App.vue', '<script setup lang="ts">\nimport HelloWorld from \'./HelloWorld.vue\'\n</script>\n\n<template>\n  <HelloWorld />\n</template>\n')
+    writeProjectFile(root, 'src/main.ts', 'import App from \'./App.vue\'\n\ndeclare function createApp(root: object): void\n\ncreateApp(App)\n')
+    const eslint = new ESLint({
+      cwd: root,
+      overrideConfigFile: true,
+      overrideConfig: await halint({ gitignore: false, vue: true, typescript: { tsconfigRootDir: root } }),
+    })
+
+    const results = await eslint.lintFiles(['src'])
+    const reported = results.flatMap((result) => result.messages.map((m) => m.ruleId ?? m.message))
+    expect(reported.filter((rule) => /^import-x\/|no-unsafe/.test(rule))).toEqual([])
+  })
 })

@@ -2,7 +2,7 @@ import vue from 'eslint-plugin-vue'
 import tseslint from 'typescript-eslint'
 import vueParser from 'vue-eslint-parser'
 
-import { GLOB_VUE } from '../globs'
+import { GLOB_TS_ALL, GLOB_VUE } from '../globs'
 
 import type { ConfigItem, OptionsVue } from '../types'
 
@@ -50,6 +50,21 @@ export function vueConfig(options: VueOptions = {}): ConfigItem[] {
         ...options.overrides,
       },
     },
+    ...(options.typescript
+      ? [
+          {
+            name: 'halint/vue/typescript',
+            files: GLOB_TS_ALL,
+            rules: {
+              '@typescript-eslint/no-unsafe-argument': 'off',
+              '@typescript-eslint/no-unsafe-assignment': 'off',
+              '@typescript-eslint/no-unsafe-call': 'off',
+              '@typescript-eslint/no-unsafe-member-access': 'off',
+              '@typescript-eslint/no-unsafe-return': 'off',
+            },
+          } satisfies ConfigItem,
+        ]
+      : []),
   ]
 
   return configs

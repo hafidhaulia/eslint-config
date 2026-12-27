@@ -20,20 +20,36 @@ const GLOB_TS_TESTS = [
 const TS_FILE_RE = /\.[cm]?tsx?$/
 const tsconfigCache = new Map<string, { files: Set<string>, cachedAt: number }>()
 
-function readTsconfigFiles(tsconfigPath: string): Set<string> | null {
+function readTsconfigFiles(tsconfigPath: string, visited = new Set<string>()): Set<string> | null {
+  const resolvedConfig = resolve(tsconfigPath)
+  if (visited.has(resolvedConfig)) {
+    return new Set()
+  }
+  visited.add(resolvedConfig)
+
   try {
-    const configFile = ts.readConfigFile(tsconfigPath, ts.sys.readFile)
+    const configFile = ts.readConfigFile(resolvedConfig, ts.sys.readFile)
     if (configFile.error || !configFile.config) {
       return null
     }
     const parsed = ts.parseJsonConfigFileContent(
       configFile.config,
       ts.sys,
-      dirname(tsconfigPath),
+      dirname(resolvedConfig),
       undefined,
-      tsconfigPath,
+      resolvedConfig,
     )
-    return new Set(parsed.fileNames.map((f) => resolve(f)))
+    const files = new Set(parsed.fileNames.map((f) => resolve(f)))
+    for (const ref of parsed.projectReferences ?? []) {
+      const refPath = ts.resolveProjectReferencePath(ref)
+      const refFiles = readTsconfigFiles(refPath, visited)
+      if (refFiles) {
+        for (const f of refFiles) {
+          files.add(f)
+        }
+      }
+    }
+    return files
   } catch {
     // expected: tsconfig may be missing or unreadable
     return null
