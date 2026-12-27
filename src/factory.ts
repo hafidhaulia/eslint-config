@@ -65,7 +65,12 @@ export function halint(
   }
 
   if (options.imports !== false) {
-    configs.push(...imports())
+    configs.push(
+      ...imports({
+        typescript: Boolean(typescriptEnabled),
+        vue: Boolean(vueEnabled),
+      }),
+    )
   }
 
   configs.push(...eslintComments())

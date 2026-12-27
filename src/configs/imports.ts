@@ -5,7 +5,12 @@ import { GLOB_SRC, GLOB_VUE } from '../globs'
 
 import type { ConfigItem } from '../types'
 
-export function imports(): ConfigItem[] {
+export interface OptionsImports {
+  typescript?: boolean
+  vue?: boolean
+}
+
+export function imports(options: OptionsImports = {}): ConfigItem[] {
   const recommended = importX.flatConfigs.recommended
   const { 'import-x/resolver': _removedResolver, ...typescriptSettings }
     = importX.flatConfigs.typescript.settings ?? {}
@@ -28,6 +33,13 @@ export function imports(): ConfigItem[] {
       rules: {
         ...recommended.rules,
         'import-x/no-unresolved': 'error',
+        ...(options.typescript || options.vue
+          ? {
+              'import-x/default': 'off',
+              'import-x/named': 'off',
+              'import-x/namespace': 'off',
+            }
+          : {}),
         'import-x/no-named-as-default': 'off',
         'import-x/no-named-as-default-member': 'off',
         'import-x/no-duplicates': ['error', { 'prefer-inline': false }],

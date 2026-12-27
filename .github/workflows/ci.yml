@@ -95,3 +95,91 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm audit --audit-level=high
+
+  template-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        template:
+          - vite-react
+          - vite-vue
+          - nextjs
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11.16.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Pack tarball
+        run: |
+          pnpm pack --pack-destination /tmp/halint-pack
+          TARBALL=$(ls /tmp/halint-pack/*.tgz | head -n 1)
+          echo "TARBALL=$TARBALL" >> "$GITHUB_ENV"
+
+      - name: Scaffold ${{ matrix.template }}
+        run: |
+          mkdir -p /tmp/smoke
+          cd /tmp/smoke
+          case "${{ matrix.template }}" in
+            vite-react)
+              npm create vite@latest app -- --template react-ts
+              ;;
+            vite-vue)
+              npm create vite@latest app -- --template vue-ts
+              ;;
+            nextjs)
+              npx create-next-app@latest app --ts --eslint --app --src-dir --no-tailwind --import-alias "@/*" --yes
+              ;;
+          esac
+
+      - name: Install @hafidhaulia/eslint-config in template
+        run: |
+          cd /tmp/smoke/app
+          npm install --no-audit --no-fund
+          if [ "${{ matrix.template }}" = "vite-react" ]; then
+            npm install -D --no-audit --no-fund "typescript@npm:@typescript/typescript6@^6.0.2" "@typescript/native@npm:typescript@^7.0.2" eslint "$TARBALL"
+          else
+            npm install -D --no-audit --no-fund eslint "$TARBALL"
+          fi
+          cat <<'EOF' > eslint.config.mjs
+          import halint from '@hafidhaulia/eslint-config'
+          export default halint()
+          EOF
+
+      - name: Run ESLint on untouched template and planted floating promise
+        run: |
+          cd /tmp/smoke/app
+          npx eslint . --format json -o /tmp/untouched.json || [ $? -eq 1 ]
+          node -e '
+            const results = require("/tmp/untouched.json");
+            const fatals = results.reduce((sum, r) => sum + r.fatalErrorCount, 0);
+            if (fatals > 0) throw new Error("Fatal ESLint errors: " + fatals);
+            const badImports = results.flatMap((r) => r.messages)
+              .map((m) => m.ruleId)
+              .filter((id) => id && id.startsWith("import-x/") && id !== "import-x/order" && id !== "import-x/newline-after-import");
+            if (badImports.length > 0) throw new Error("Unexpected import-x rules: " + [...new Set(badImports)].join(", "));
+          '
+          case "${{ matrix.template }}" in
+            vite-react) TARGET="src/main.tsx" ;;
+            vite-vue) TARGET="src/main.ts" ;;
+            nextjs) TARGET="src/app/page.tsx" ;;
+          esac
+          printf '\nexport function _smokeFloating() {\n  Promise.resolve(1)\n}\n' >> "$TARGET"
+          npx eslint "$TARGET" --format json -o /tmp/planted.json || [ $? -eq 1 ]
+          node -e '
+            const results = require("/tmp/planted.json");
+            const rules = results.flatMap((r) => r.messages.map((m) => m.ruleId));
+            if (!rules.includes("@typescript-eslint/no-floating-promises")) {
+              throw new Error("Expected @typescript-eslint/no-floating-promises, got: " + rules.join(", "));
+            }
+          '
