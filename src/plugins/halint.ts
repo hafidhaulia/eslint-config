@@ -1,8 +1,57 @@
 import type { ESLint, Rule } from 'eslint'
 
 const TEST_IDENTIFIERS = new Set(['describe', 'it', 'test', 'suite', 'context', 'specify'])
+const FOCUSED_TEST_IDENTIFIERS = new Set(['fit', 'fdescribe'])
 const SKIPPED_TEST_IDENTIFIERS = new Set(['xdescribe', 'xit', 'xtest'])
 const UNFINISHED_ERROR_PATTERN = /\b(?:not implemented|todo)\b/i
+const EXPECTED_CATCH_COMMENT = /^\s*expected:\s*\S/i
+
+function isVoidOfIdentifier(stmt: Rule.Node, paramName: string | null): boolean {
+  if (stmt.type !== 'ExpressionStatement') {
+    return false
+  }
+  const expr = stmt.expression
+  if (expr.type !== 'UnaryExpression' || expr.operator !== 'void') {
+    return false
+  }
+  return paramName === null || (expr.argument.type === 'Identifier' && expr.argument.name === paramName)
+}
+
+function isSilentBlock(body: Rule.Node[], paramName: string | null): boolean {
+  if (body.length === 0) {
+    return true
+  }
+  return body.every((stmt) =>
+    stmt.type === 'ReturnStatement' || isVoidOfIdentifier(stmt, paramName))
+}
+
+function hasMemberProperty(node: Rule.Node, roots: Set<string>, propName: string): boolean {
+  let current: Rule.Node = node
+  let foundProp = false
+  while (current.type === 'MemberExpression') {
+    if (current.property.type === 'Identifier' && current.property.name === propName) {
+      foundProp = true
+    }
+    current = current.object as Rule.Node
+  }
+  return foundProp && current.type === 'Identifier' && roots.has(current.name)
+}
+
+function isSilentCatchHandler(handler: Rule.Node): boolean {
+  if (handler.type !== 'ArrowFunctionExpression' && handler.type !== 'FunctionExpression') {
+    return false
+  }
+  const firstParam = handler.params[0]
+  const paramName = firstParam?.type === 'Identifier' ? firstParam.name : null
+  if (handler.body.type === 'BlockStatement') {
+    return isSilentBlock(handler.body.body as Rule.Node[], paramName)
+  }
+  return (
+    handler.body.type === 'Literal'
+    || (handler.body.type === 'Identifier' && handler.body.name === 'undefined')
+    || (handler.body.type === 'UnaryExpression' && handler.body.operator === 'void')
+  )
+}
 
 const noDoubleCast: Rule.RuleModule = {
   meta: {
@@ -18,6 +67,10 @@ const noDoubleCast: Rule.RuleModule = {
   create(context) {
     return {
       TSAsExpression(node: Rule.Node) {
+        const typeAnnotation = Reflect.get(node, 'typeAnnotation') as { type?: string } | undefined
+        if (typeAnnotation?.type === 'TSUnknownKeyword') {
+          return
+        }
         const inner = Reflect.get(node, 'expression') as { type?: string, typeAnnotation?: { type?: string } } | undefined
         if (inner?.type === 'TSAsExpression' && inner.typeAnnotation?.type === 'TSUnknownKeyword') {
           context.report({
@@ -44,6 +97,10 @@ const noUnvalidatedJsonParse: Rule.RuleModule = {
   create(context) {
     return {
       TSAsExpression(node: Rule.Node) {
+        const typeAnnotation = Reflect.get(node, 'typeAnnotation') as { type?: string } | undefined
+        if (typeAnnotation?.type === 'TSUnknownKeyword') {
+          return
+        }
         const inner = Reflect.get(node, 'expression') as {
           type?: string
           callee?: {
@@ -84,7 +141,12 @@ const noSilentCatch: Rule.RuleModule = {
   create(context) {
     return {
       CatchClause(node) {
-        if (node.param === null && node.body.body.length === 0) {
+        const comments = context.sourceCode.getCommentsInside(node.body)
+        if (comments.some((c) => EXPECTED_CATCH_COMMENT.test(c.value))) {
+          return
+        }
+        const paramName = node.param?.type === 'Identifier' ? node.param.name : null
+        if (isSilentBlock(node.body.body as Rule.Node[], paramName)) {
           context.report({
             node,
             messageId: 'noSilentCatch',
@@ -99,11 +161,14 @@ const noSilentCatch: Rule.RuleModule = {
           && node.arguments.length >= 1
         ) {
           const handler = node.arguments[0]
-          if (
-            (handler?.type === 'ArrowFunctionExpression' || handler?.type === 'FunctionExpression')
-            && handler.body.type === 'BlockStatement'
-            && handler.body.body.length === 0
-          ) {
+          if (!handler) {
+            return
+          }
+          const comments = context.sourceCode.getCommentsInside(handler)
+          if (comments.some((c) => EXPECTED_CATCH_COMMENT.test(c.value))) {
+            return
+          }
+          if (isSilentCatchHandler(handler as Rule.Node)) {
             context.report({
               node,
               messageId: 'noSilentCatch',
@@ -130,11 +195,8 @@ const noOnlyTests: Rule.RuleModule = {
     return {
       CallExpression(node) {
         if (
-          node.callee.type === 'MemberExpression'
-          && node.callee.object.type === 'Identifier'
-          && TEST_IDENTIFIERS.has(node.callee.object.name)
-          && node.callee.property.type === 'Identifier'
-          && node.callee.property.name === 'only'
+          hasMemberProperty(node.callee as Rule.Node, TEST_IDENTIFIERS, 'only')
+          || (node.callee.type === 'Identifier' && FOCUSED_TEST_IDENTIFIERS.has(node.callee.name))
         ) {
           context.report({
             node,
@@ -167,10 +229,13 @@ const noSkippedTests: Rule.RuleModule = {
           && node.callee.property.type === 'Identifier'
           && node.callee.property.name === 'skip'
         ) {
-          context.report({
-            node,
-            messageId: 'noSkippedTests',
-          })
+          const secondArg = node.arguments[1]
+          if (secondArg?.type === 'ArrowFunctionExpression' || secondArg?.type === 'FunctionExpression') {
+            context.report({
+              node,
+              messageId: 'noSkippedTests',
+            })
+          }
         } else if (
           node.callee.type === 'Identifier'
           && SKIPPED_TEST_IDENTIFIERS.has(node.callee.name)
@@ -203,19 +268,28 @@ const noUnfinishedError: Rule.RuleModule = {
         if (
           (arg.type === 'NewExpression' || arg.type === 'CallExpression')
           && arg.callee.type === 'Identifier'
-          && arg.callee.name === 'Error'
-          && arg.arguments.length >= 1
         ) {
-          const firstArg = arg.arguments[0]
-          if (
-            firstArg?.type === 'Literal'
-            && typeof firstArg.value === 'string'
-            && UNFINISHED_ERROR_PATTERN.test(firstArg.value)
-          ) {
+          if (arg.callee.name === 'NotImplementedError') {
             context.report({
               node,
               messageId: 'noUnfinishedError',
             })
+            return
+          }
+          if (arg.callee.name === 'Error' && arg.arguments.length >= 1) {
+            const firstArg = arg.arguments[0]
+            if (
+              (firstArg?.type === 'Literal'
+                && typeof firstArg.value === 'string'
+                && UNFINISHED_ERROR_PATTERN.test(firstArg.value))
+              || (firstArg?.type === 'TemplateLiteral'
+                && firstArg.quasis.some((q) => UNFINISHED_ERROR_PATTERN.test(q.value.raw)))
+            ) {
+              context.report({
+                node,
+                messageId: 'noUnfinishedError',
+              })
+            }
           }
         }
       },
@@ -239,7 +313,7 @@ const noEmptyErrorMessage: Rule.RuleModule = {
       NewExpression(node) {
         if (
           node.callee.type === 'Identifier'
-          && node.callee.name === 'Error'
+          && node.callee.name.endsWith('Error')
           && node.arguments.length === 0
         ) {
           context.report({

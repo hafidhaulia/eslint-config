@@ -39,6 +39,7 @@ export function hasStrictNullChecks(tsconfigRootDir: string): boolean {
     }
     return false
   } catch {
+    // expected: tsconfig may be missing or unreadable; fall back to false
     return false
   }
 }

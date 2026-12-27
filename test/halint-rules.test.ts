@@ -19,33 +19,83 @@ describe('halint guardrail rules and config defaults', () => {
     expect(messages.some((m) => m.ruleId === 'halint/no-double-cast')).toBe(true)
   })
 
-  it('flags halint/no-unvalidated-json-parse', async () => {
+  it('flags halint/no-unvalidated-json-parse except as unknown', async () => {
     const messages = await lintText('export const data = JSON.parse("{}") as { a: number }\n')
     expect(messages.some((m) => m.ruleId === 'halint/no-unvalidated-json-parse')).toBe(true)
+
+    const allowed = await lintText('export const raw = JSON.parse("{}") as unknown\n')
+    expect(allowed.some((m) => m.ruleId === 'halint/no-unvalidated-json-parse')).toBe(false)
   })
 
-  it('flags halint/no-silent-catch for catch {} and .catch(() => {})', async () => {
-    const msg1 = await lintText('try { foo() } catch {}\n', 'src/example.js')
-    expect(msg1.some((m) => m.ruleId === 'halint/no-silent-catch')).toBe(true)
+  it('flags halint/no-silent-catch variants and allows expected comments', async () => {
+    const cases = [
+      'try { foo() } catch {}\n',
+      'function f() { try { foo() } catch { return null } }\n',
+      'try { foo() } catch (e) { void e }\n',
+      'Promise.resolve().catch(() => {})\n',
+      'Promise.resolve().catch(() => 0)\n',
+    ]
+    for (const code of cases) {
+      const msgs = await lintText(code, 'src/example.js')
+      expect(msgs.some((m) => m.ruleId === 'halint/no-silent-catch')).toBe(true)
+    }
 
-    const msg2 = await lintText('Promise.resolve().catch(() => {})\n', 'src/example.js')
-    expect(msg2.some((m) => m.ruleId === 'halint/no-silent-catch')).toBe(true)
+    const allowedCases = [
+      'try { foo() } catch { /* expected: storage can be blocked */ }\n',
+      'function f() { try { foo() } catch {\n  // expected: storage can be blocked\n  return null\n} }\n',
+      'try { foo() } catch (e) { console.error(e) }\n',
+      'Promise.resolve().catch((e) => console.error(e))\n',
+    ]
+    for (const code of allowedCases) {
+      const msgs = await lintText(code, 'src/example.js')
+      expect(msgs.some((m) => m.ruleId === 'halint/no-silent-catch')).toBe(false)
+    }
   })
 
-  it('flags halint/no-unfinished-error and halint/no-empty-error-message', async () => {
-    const msg1 = await lintText('throw new Error("Not implemented")\n', 'src/example.js')
-    expect(msg1.some((m) => m.ruleId === 'halint/no-unfinished-error')).toBe(true)
+  it('flags halint/no-unfinished-error and halint/no-empty-error-message variants', async () => {
+    const unfinishedCases = [
+      'throw new Error("Not implemented")\n',
+      'const name = "foo"; throw new Error(`${name} not implemented`)\n',
+      'throw new NotImplementedError()\n',
+    ]
+    for (const code of unfinishedCases) {
+      const msgs = await lintText(code, 'src/example.js')
+      expect(msgs.some((m) => m.ruleId === 'halint/no-unfinished-error')).toBe(true)
+    }
 
-    const msg2 = await lintText('throw new Error()\n', 'src/example.js')
-    expect(msg2.some((m) => m.ruleId === 'halint/no-empty-error-message')).toBe(true)
+    const emptyMsg1 = await lintText('throw new Error()\n', 'src/example.js')
+    expect(emptyMsg1.some((m) => m.ruleId === 'halint/no-empty-error-message')).toBe(true)
+
+    const emptyMsg2 = await lintText('throw new TypeError()\n', 'src/example.js')
+    expect(emptyMsg2.some((m) => m.ruleId === 'halint/no-empty-error-message')).toBe(true)
   })
 
-  it('flags halint/no-only-tests and halint/no-skipped-tests in test files', async () => {
-    const msg1 = await lintText('it.only("focused", () => {})\n', 'src/example.test.ts')
-    expect(msg1.some((m) => m.ruleId === 'halint/no-only-tests')).toBe(true)
+  it('flags halint/no-only-tests and halint/no-skipped-tests variants in test files', async () => {
+    const onlyCases = [
+      'it.only("focused", () => {})\n',
+      'it.only.each([1, 2])("focused %s", () => {})\n',
+      'test.concurrent.only("focused", () => {})\n',
+      'fit("focused", () => {})\n',
+      'fdescribe("focused", () => {})\n',
+    ]
+    for (const code of onlyCases) {
+      const msgs = await lintText(code, 'src/example.test.ts')
+      expect(msgs.some((m) => m.ruleId === 'halint/no-only-tests')).toBe(true)
+    }
 
-    const msg2 = await lintText('describe.skip("skipped", () => {})\n', 'src/example.test.ts')
-    expect(msg2.some((m) => m.ruleId === 'halint/no-skipped-tests')).toBe(true)
+    const skippedCases = [
+      'describe.skip("skipped", () => {})\n',
+      'xit("skipped", () => {})\n',
+      'xtest("skipped", () => {})\n',
+      'xdescribe("skipped", () => {})\n',
+    ]
+    for (const code of skippedCases) {
+      const msgs = await lintText(code, 'src/example.test.ts')
+      expect(msgs.some((m) => m.ruleId === 'halint/no-skipped-tests')).toBe(true)
+    }
+
+    const playwrightSkip = await lintText('test.skip(process.env.CI === "true", "flaky on CI")\n', 'src/example.test.ts')
+    expect(playwrightSkip.some((m) => m.ruleId === 'halint/no-skipped-tests')).toBe(false)
   })
 
   it('expands halint/typescript/tests globs to __tests__, __mocks__, e2e, and .mts/.cts', async () => {
