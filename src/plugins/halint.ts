@@ -18,7 +18,7 @@ const noDoubleCast: Rule.RuleModule = {
   create(context) {
     return {
       TSAsExpression(node: Rule.Node) {
-        const inner = (node as unknown as { expression?: { type?: string, typeAnnotation?: { type?: string } } }).expression
+        const inner = Reflect.get(node, 'expression') as { type?: string, typeAnnotation?: { type?: string } } | undefined
         if (inner?.type === 'TSAsExpression' && inner.typeAnnotation?.type === 'TSUnknownKeyword') {
           context.report({
             node,
@@ -44,16 +44,14 @@ const noUnvalidatedJsonParse: Rule.RuleModule = {
   create(context) {
     return {
       TSAsExpression(node: Rule.Node) {
-        const inner = (node as unknown as {
-          expression?: {
+        const inner = Reflect.get(node, 'expression') as {
+          type?: string
+          callee?: {
             type?: string
-            callee?: {
-              type?: string
-              object?: { type?: string, name?: string }
-              property?: { type?: string, name?: string }
-            }
+            object?: { type?: string, name?: string }
+            property?: { type?: string, name?: string }
           }
-        }).expression
+        } | undefined
         if (
           inner?.type === 'CallExpression'
           && inner.callee?.type === 'MemberExpression'
