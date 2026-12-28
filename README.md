@@ -210,13 +210,14 @@ Default ignores include `dist`, `build`, `coverage`, `.next`, `.nuxt`, `.output`
 | Rule | Description |
 | --- | --- |
 | `halint/no-double-cast` | Disallow double type assertions (`as unknown as T`, `as never as T`, `as any as T`); off in test files |
-| `halint/no-unvalidated-json-parse` | Disallow `JSON.parse(...) as T` except `as unknown` |
+| `halint/no-unvalidated-json-parse` | Disallow `JSON.parse(...) as T` and `response.json() as T` except `as unknown` (off in tests) |
 | `halint/no-silent-catch` | Require `catch` and `.catch()` handlers to use the error, rethrow, log, or include `// expected: <why>` |
 | `halint/no-only-tests` | Disallow `.only`, `fit`, and `fdescribe` in tests |
 | `halint/no-skipped-tests` | Disallow `.skip`, `.skip.each`, `xit`, `xdescribe`, and `xtest` in tests |
 | `halint/no-test-without-assertion` | Require at least one `expect*` or `assert*` call in inline `it`/`test` callbacks (ignores `it.todo`) |
 | `halint/no-unfinished-error` | Disallow throwing built-in errors with `Not implemented` or leading `TODO` messages |
 | `halint/no-empty-error-message` | Disallow `new Error()` (and other built-in error classes) without a message |
+| `halint/no-inner-html` | Disallow `innerHTML`, `outerHTML`, `insertAdjacentHTML`, and `document.write` with HTML that is not a fixed text (off in tests) |
 
 ## Options
 
@@ -548,6 +549,12 @@ Konsepnya sederhana: semua aturan ketat aktif secara default. Kalau ada yang tid
 Install default hanya membawa satu advisory low dari `@eslint/markdown` → `katex` (khusus parsing math, belum ada fix upstream). Preset `formatters` bersifat opsional; saat ini rantai `eslint-plugin-format` → `oxfmt` → `tinypool@2.1.0` punya advisory critical, jadi aktifkan hanya jika perlu atau tambahkan override `tinypool: ^2.2.0` di `pnpm-workspace.yaml`.
 
 ## Changelog
+
+### `0.3.0`
+
+- **New guardrails (existing projects will get new errors):** `@typescript-eslint/return-await` in `try` blocks, `preserve-caught-error`, `@typescript-eslint/no-base-to-string`, `@typescript-eslint/require-array-sort-compare`, `@typescript-eslint/no-array-delete`, `@typescript-eslint/no-for-in-array`, and `halint/no-inner-html`.
+- `halint/no-unvalidated-json-parse` also covers `response.json() as T`, and is off in tests.
+- `halint/no-test-without-assertion` does not count `expect(value)` without a matcher.
 
 ### `0.2.1`
 

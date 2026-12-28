@@ -253,8 +253,11 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       },
       rules: {
         '@typescript-eslint/await-thenable': 'error',
+        '@typescript-eslint/no-array-delete': 'error',
+        '@typescript-eslint/no-base-to-string': 'error',
         '@typescript-eslint/no-deprecated': 'error',
         '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: true }],
+        '@typescript-eslint/no-for-in-array': 'error',
         '@typescript-eslint/no-implied-eval': 'error',
         '@typescript-eslint/no-misused-promises': [
           'error',
@@ -281,6 +284,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
         '@typescript-eslint/no-unsafe-member-access': 'error',
         '@typescript-eslint/no-unsafe-return': 'error',
         '@typescript-eslint/only-throw-error': 'error',
+        '@typescript-eslint/require-array-sort-compare': 'error',
         '@typescript-eslint/restrict-template-expressions': [
           'error',
           {
@@ -290,6 +294,8 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
             allowNullish: false,
           },
         ],
+        // `return promise` in a `try` leaves it before the promise rejects, so its `catch` never runs.
+        '@typescript-eslint/return-await': ['error', 'error-handling-correctness-only'],
         '@typescript-eslint/switch-exhaustiveness-check': [
           'error',
           {
@@ -313,6 +319,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
           disallowTypeAnnotations: false,
         },
       ],
+      '@typescript-eslint/no-base-to-string': 'off',
       '@typescript-eslint/no-empty-function': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-implied-eval': 'off',
@@ -325,7 +332,9 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
       '@typescript-eslint/no-unsafe-member-access': 'off',
       '@typescript-eslint/no-unsafe-return': 'off',
       '@typescript-eslint/only-throw-error': 'off',
+      '@typescript-eslint/require-array-sort-compare': 'off',
       'halint/no-double-cast': 'off',
+      'halint/no-unvalidated-json-parse': 'off',
     },
   })
 

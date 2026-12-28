@@ -154,11 +154,11 @@ const noUnvalidatedJsonParse: Rule.RuleModule = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Disallow unvalidated `JSON.parse(...) as T` assertions.',
+      description: 'Disallow unvalidated `JSON.parse(...) as T` and `response.json() as T` assertions.',
     },
     schema: [],
     messages: {
-      noUnvalidatedJsonParse: 'Do not cast `JSON.parse(...)` directly. Validate the parsed value (e.g. with Zod or a type guard) first.',
+      noUnvalidatedJsonParse: 'Do not cast the result of `JSON.parse(...)` or `.json()`. Validate the parsed value (e.g. with Zod or a type guard) first.',
     },
   },
   create(context) {
@@ -168,22 +168,22 @@ const noUnvalidatedJsonParse: Rule.RuleModule = {
         if (typeAnnotation?.type === 'TSUnknownKeyword') {
           return
         }
-        const inner = Reflect.get(node, 'expression') as {
-          type?: string
-          callee?: {
-            type?: string
-            object?: { type?: string, name?: string }
-            property?: { type?: string, name?: string }
-          }
-        } | undefined
+        let inner = Reflect.get(node, 'expression') as Rule.Node
+        if (inner.type === 'AwaitExpression') {
+          inner = inner.argument as Rule.Node
+        }
         if (
-          inner?.type === 'CallExpression'
-          && inner.callee?.type === 'MemberExpression'
-          && inner.callee.object?.type === 'Identifier'
-          && inner.callee.object.name === 'JSON'
-          && inner.callee.property?.type === 'Identifier'
-          && inner.callee.property.name === 'parse'
+          inner.type !== 'CallExpression'
+          || inner.callee.type !== 'MemberExpression'
+          || inner.callee.property.type !== 'Identifier'
         ) {
+          return
+        }
+        const { object, property } = inner.callee
+        const isJsonParse = object.type === 'Identifier' && object.name === 'JSON' && property.name === 'parse'
+        // `response.json()` of `fetch`
+        const isResponseJson = property.name === 'json' && inner.arguments.length === 0
+        if (isJsonParse || isResponseJson) {
           context.report({
             node,
             messageId: 'noUnvalidatedJsonParse',
@@ -440,6 +440,10 @@ function isAssertionCall(node: Rule.Node): boolean {
   }
   const callee = node.callee
   if (callee.type === 'Identifier') {
+    // `expect(value)` without a matcher checks nothing.
+    if (callee.name === 'expect' && node.parent.type === 'ExpressionStatement') {
+      return false
+    }
     return ASSERTION_CALL_RE.test(callee.name)
   }
   if (callee.type === 'MemberExpression') {
@@ -486,6 +490,52 @@ function hasAssertionCall(root: Rule.Node): boolean {
   return found
 }
 
+function isFixedText(node: Rule.Node): boolean {
+  return node.type === 'Literal' || (node.type === 'TemplateLiteral' && node.expressions.length === 0)
+}
+
+const noInnerHtml: Rule.RuleModule = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Disallow writing HTML that is not a fixed text to the page.',
+    },
+    schema: [],
+    messages: {
+      noInnerHtml: 'HTML from a variable can run scripts of an attacker. Use `textContent`, or sanitize it and say so in a disable comment.',
+    },
+  },
+  create(context) {
+    return {
+      AssignmentExpression(node) {
+        if (
+          node.left.type === 'MemberExpression'
+          && node.left.property.type === 'Identifier'
+          && (node.left.property.name === 'innerHTML' || node.left.property.name === 'outerHTML')
+          && !isFixedText(node.right as Rule.Node)
+        ) {
+          context.report({ node, messageId: 'noInnerHtml' })
+        }
+      },
+      CallExpression(node) {
+        if (node.callee.type !== 'MemberExpression' || node.callee.property.type !== 'Identifier') {
+          return
+        }
+        const { object, property } = node.callee
+        let html: typeof node.arguments[number] | undefined
+        if (property.name === 'insertAdjacentHTML') {
+          html = node.arguments[1]
+        } else if (property.name === 'write' && object.type === 'Identifier' && object.name === 'document') {
+          html = node.arguments[0]
+        }
+        if (html && !isFixedText(html as Rule.Node)) {
+          context.report({ node, messageId: 'noInnerHtml' })
+        }
+      },
+    }
+  },
+}
+
 export const halintPlugin: ESLint.Plugin = {
   meta: {
     name: 'halint',
@@ -499,5 +549,6 @@ export const halintPlugin: ESLint.Plugin = {
     'no-test-without-assertion': noTestWithoutAssertion,
     'no-unfinished-error': noUnfinishedError,
     'no-empty-error-message': noEmptyErrorMessage,
+    'no-inner-html': noInnerHtml,
   },
 }
