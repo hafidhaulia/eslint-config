@@ -59,6 +59,23 @@ function* descendants(context: Rule.RuleContext, node: Node, isClosed: (node: No
   }
 }
 
+/** `isInside(file)`, but not `existsSync(file)`, which says nothing about the folder */
+function isCheck(call: Node): boolean {
+  if (call.type !== 'CallExpression') {
+    return false
+  }
+  const name = call.callee.type === 'Identifier' ? call.callee.name : propertyName(call.callee as Node)
+  return name !== undefined && !/exist|stat|access|^(?:Boolean|String|log|info|warn|error)$/i.test(name)
+}
+
+/** `!name`, `typeof name === 'string'`, or `name === ''` */
+function isPresenceTest(node: Node): boolean {
+  const { parent } = node
+  return (parent?.type === 'UnaryExpression' && (parent.operator === '!' || parent.operator === 'typeof'))
+    || (parent?.type === 'IfStatement')
+    || (parent?.type === 'BinaryExpression' && [parent.left, parent.right].some((side) => side.type === 'Literal' && !side.value))
+}
+
 /** `if (!file.startsWith(folder))` is a check. */
 function isPathChecked(variable: Scope.Variable | undefined, node: Node): boolean {
   return variable?.references.some(({ init, identifier }) => {
@@ -69,7 +86,7 @@ function isPathChecked(variable: Scope.Variable | undefined, node: Node): boolea
     // `file.startsWith(...)`, `path.relative(folder, file)`, or a call in a condition
     return (parent?.type === 'MemberExpression' && propertyName(parent as Node) === 'startsWith')
       || (parent?.type === 'CallExpression' && propertyName(parent.callee as Node) === 'relative')
-      || [...ancestors(identifier as Node)].some(({ parent: outer, child }) => outer.type === 'IfStatement' && outer.test === child)
+      || (parent?.type === 'CallExpression' && isCheck(parent) && [...ancestors(parent)].some(({ parent: outer, child }) => outer.type === 'IfStatement' && outer.test === child))
   }) === true
 }
 
@@ -88,9 +105,15 @@ function isUncheckedRequestValue(context: Rule.RuleContext, node: Node, visited 
     }
     if (part.type === 'MemberExpression' && /^req(?:uest)?\.(?:query|params|body)\.\w+$/.test(context.sourceCode.getText(part))) {
       const owner = enclosingFunction(part)
+      const text = context.sourceCode.getText(part)
       // Another use of the same value in the function counts as a check.
-      const uses = owner ? context.sourceCode.getText(owner).split(context.sourceCode.getText(part)).length - 1 : 1
-      return uses === 1
+      const isUsedElsewhere = owner && [...descendants(context, owner)].some((other) => other !== part
+        && other.type === 'MemberExpression'
+        && context.sourceCode.getText(other) === text
+        && !isPresenceTest(other))
+      if (!isUsedElsewhere) {
+        return true
+      }
     }
     if (part.type !== 'Identifier') {
       continue
@@ -110,13 +133,7 @@ function isUncheckedRequestValue(context: Rule.RuleContext, node: Node, visited 
       continue
     }
     const others = variable?.references.filter(({ init, identifier }) => !init && identifier !== part) ?? []
-    const isOnlyPresence = others.every(({ identifier }) => {
-      const { parent } = identifier as Node
-      return (parent?.type === 'UnaryExpression' && (parent.operator === '!' || parent.operator === 'typeof'))
-        || (parent?.type === 'IfStatement')
-        || (parent?.type === 'BinaryExpression' && [parent.left, parent.right].some((side) => side.type === 'Literal' && !side.value))
-    })
-    if (isOnlyPresence) {
+    if (others.every(({ identifier }) => isPresenceTest(identifier as Node))) {
       return true
     }
   }

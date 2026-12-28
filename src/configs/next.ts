@@ -31,6 +31,8 @@ export function nextConfig(options: OptionsNext = {}): ConfigItem[] {
       plugins: { '@next/next': nextPlugin as ESLint.Plugin },
       rules: {
         ...nextPlugin.configs['core-web-vitals'].rules as Rules,
+        // `halint/next-no-async-client-component` finds more cases.
+        '@next/next/no-async-client-component': 'off',
         // Needs the `pages` folder, and prints a warning without it. `next-link` replaces it.
         '@next/next/no-html-link-for-pages': 'off',
         // Also reports a full URL such as `${baseUrl}${path}`.

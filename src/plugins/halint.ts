@@ -5,6 +5,7 @@ import { nextRules } from './next'
 import { safetyRules } from './safety'
 import { strictTsconfig } from './strict-tsconfig'
 import { testRules } from './test-rules'
+import { unnecessaryCondition } from './unnecessary-condition'
 import { valueRules } from './values'
 
 import type { ESLint, Rule, Scope } from 'eslint'
@@ -57,7 +58,14 @@ function isVoidOfParam(node: Rule.Node, paramName: string | null): boolean {
 }
 
 function isLoggingCall(node: Rule.Node): boolean {
-  if (node.type !== 'CallExpression' || node.callee.type !== 'MemberExpression') {
+  if (node.type !== 'CallExpression') {
+    return false
+  }
+  // `serverLog(...)`, `logError(...)`, `reportError(...)`, `captureException(...)`, but not `capturePayment()`
+  if (node.callee.type === 'Identifier') {
+    return /^(?:log|(?:log|report|capture)(?:Error|Exception|Message|Warning|Failure|Problem|Issue|Event)|(?:server|client|browser|app|error|audit|access|request|debug|send|write)Log)$/.test(node.callee.name)
+  }
+  if (node.callee.type !== 'MemberExpression') {
     return false
   }
   const obj = node.callee.object
@@ -680,5 +688,6 @@ export const halintPlugin: ESLint.Plugin = {
     ...testRules,
     ...nextRules,
     ...valueRules,
+    'no-unnecessary-condition': unnecessaryCondition,
   },
 }

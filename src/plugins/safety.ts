@@ -47,8 +47,11 @@ export const safetyRules: Record<string, Rule.RuleModule> = {
       const isPlaceholders = (node: Node): boolean => {
         const definition = node.type === 'Identifier' ? findVariable(context, node, node.name)?.defs[0] : undefined
         const init = definition?.type === 'Variable' && definition.node.init ? context.sourceCode.getText(definition.node.init) : ''
-        // `ids.map(() => '?').join(', ')`, or the same with `$1`
-        return /\.map\(\([^)]*\)\s*=>\s*(?:['"`]\?['"`]|`\$\$\{[^`]*\}`)\)\s*\.join\(/.test(init)
+        // `ids.map(() => '?').join(', ')`, or `ids.map((_, i) => `$${i + 1}`).join(', ')` with the index only
+        const list = /^[\w$.]+(?:\([^()]*\))?\s*\.(map|fill)\((.*)\)\s*\.join\((?:'[^']*'|"[^"]*")\)$/s.exec(init)
+        return list?.[1] === 'fill'
+          ? /^(['"`])\?\1$/.test(list[2] ?? '')
+          : /^\([^)]*\)\s*=>\s*(['"`])\?\1$|^\(\w+,\s*(\w+)\)\s*=>\s*`\$\$\{\2(?:\s*\+\s*\d+)?\}`$/.test(list?.[2] ?? '')
       }
       const check = (node: Node) => {
         if (node.type === 'TemplateLiteral' && node.expressions.every((expression) => isPlaceholders(expression as Node))) {

@@ -20,6 +20,8 @@ import {
 } from './configs'
 import { isFileOutsideTsconfig } from './configs/typescript'
 import { installGitHook } from './git-hook'
+import { GLOB_JS, GLOB_JSON, GLOB_JSX, GLOB_MARKDOWN, GLOB_YAML } from './globs'
+import { allPlugins, overrideConfigs } from './project-rules'
 import { getOptions } from './utils'
 
 import type { ConfigItem, OptionsConfig, UserConfig } from './types'
@@ -108,18 +110,6 @@ export function halint(
     configs.push(...reactLynxConfig(getOptions(reactLynxEnabled)))
   }
 
-  if (typescriptEnabled && typeAware) {
-    configs.push({
-      ...(tseslint.configs.disableTypeChecked as ConfigItem),
-      name: 'halint/typescript/outside-tsconfig',
-      files: [isFileOutsideTsconfig] as never,
-      rules: {
-        ...(tseslint.configs.disableTypeChecked as ConfigItem).rules,
-        ...(reactEnabled ? { '@eslint-react/no-leaked-conditional-rendering': 'off' } : {}),
-      },
-    })
-  }
-
   if (options.json !== false) {
     configs.push(...json({ typescript: Boolean(typescriptEnabled) }))
   }
@@ -142,17 +132,30 @@ export function halint(
   }
 
   if (options.overrides) {
-    configs.push({
-      name: 'halint/overrides',
-      rules: options.overrides,
-    })
+    configs.push(...overrideConfigs(options.overrides))
   }
 
   if (options.gitHook) {
     installGitHook(getOptions(options.gitHook))
   }
 
-  return composer(...configs, ...userConfigs)
+  // Last, so that a rule of the project cannot ask for types where there are none.
+  const withoutTypes: ConfigItem[] = typescriptEnabled && typeAware
+    ? [
+        {
+          ...(tseslint.configs.disableTypeChecked as ConfigItem),
+          name: 'halint/typescript/outside-tsconfig',
+          files: [isFileOutsideTsconfig, ...GLOB_JS, ...GLOB_JSX, ...GLOB_JSON, ...GLOB_YAML, ...GLOB_MARKDOWN] as never,
+          rules: {
+            ...(tseslint.configs.disableTypeChecked as ConfigItem).rules,
+            'halint/no-unnecessary-condition': 'off',
+            ...(reactEnabled ? { '@eslint-react/no-leaked-conditional-rendering': 'off' } : {}),
+          },
+        },
+      ]
+    : []
+
+  return composer(allPlugins(configs), ...configs, ...userConfigs, ...withoutTypes)
 }
 
 export default halint
