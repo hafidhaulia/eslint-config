@@ -32,6 +32,8 @@ export function markdownConfig(): ConfigItem[] {
         'no-unused-vars': 'off',
         '@typescript-eslint/no-unused-vars': 'off',
         'import-x/no-unresolved': 'off',
+        // An example can show a fixture of Playwright, which has a callback with the name `use`.
+        'react-hooks/rules-of-hooks': 'off',
       },
     },
   ]

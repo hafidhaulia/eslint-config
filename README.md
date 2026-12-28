@@ -228,6 +228,7 @@ Default ignores include `dist`, `build`, `coverage`, `.next`, `.nuxt`, `.output`
 | --- | --- |
 | `halint/no-double-cast` | Disallow double type assertions (`as unknown as T`, `as never as T`, `as any as T`); off in test files |
 | `halint/no-unvalidated-json-parse` | Disallow `JSON.parse(...) as T` and `response.json() as T` except `as unknown` (off in tests) |
+| `halint/no-unnecessary-condition` | The rule of typescript-eslint, but it accepts a check of a list item. On without `noUncheckedIndexedAccess` |
 | `halint/no-silent-catch` | Require `catch` and `.catch()` handlers to use the error, rethrow, log, show it to the user, or say in a comment why nothing is done |
 | `halint/no-only-tests` | Disallow `.only`, `fit`, and `fdescribe` in tests |
 | `halint/no-skipped-tests` | Disallow `.skip`, `.skip.each`, `xit`, `xdescribe`, and `xtest` in tests |
@@ -629,6 +630,13 @@ Konsepnya sederhana: semua aturan ketat aktif secara default. Kalau ada yang tid
 Install default hanya membawa satu advisory low dari `@eslint/markdown` → `katex` (khusus parsing math, belum ada fix upstream). Preset `formatters` bersifat opsional; saat ini rantai `eslint-plugin-format` → `oxfmt` → `tinypool@2.1.0` punya advisory critical, jadi aktifkan hanya jika perlu atau tambahkan override `tinypool: ^2.2.0` di `pnpm-workspace.yaml`.
 
 ## Changelog
+
+### `0.5.1`
+
+- **Fix:** `overrides`, and a block of a project without `files`, no longer stop ESLint in a project with JSON, YAML, or Markdown files. Each rule in `overrides` applies to the files that it can read.
+- **Fewer false reports:** without `noUncheckedIndexedAccess` in the tsconfig, `halint/no-unnecessary-condition` replaces the rule of typescript-eslint. It accepts a check of an item that can be missing, such as `match[2] ?? '0'`. `halint/no-silent-catch` knows loggers such as `serverLog()`. A Playwright fixture in a document is accepted.
+- **More mistakes found:** a path that is only tested with `existsSync()`, a redirect after a test that the value is there, and a list of values in a query.
+- An async Client Component gives one report instead of two.
 
 ### `0.5.0`
 

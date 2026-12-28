@@ -6,6 +6,7 @@ export const GLOB_TS_ALL = [...GLOB_TS, ...GLOB_TSX]
 export const GLOB_SRC = [...GLOB_JS, ...GLOB_JSX, ...GLOB_TS, ...GLOB_TSX]
 export const GLOB_VUE = ['**/*.vue']
 export const GLOB_JSON = ['**/*.json', '**/*.json5', '**/*.jsonc']
+export const GLOB_TSCONFIG = ['**/tsconfig.json', '**/tsconfig.*.json']
 export const GLOB_YAML = ['**/*.yaml', '**/*.yml']
 export const GLOB_MARKDOWN = ['**/*.md']
 export const GLOB_TESTS = [

@@ -108,6 +108,11 @@ export function hasStrictNullChecks(
   return configs.length > 0 && configs.every(({ options }) => isStrictOptionOn(options, 'strictNullChecks', tsVersion))
 }
 
+export function hasUncheckedIndexedAccess(tsconfigRootDir: string): boolean {
+  const configs = readTsconfigsWithFiles(join(tsconfigRootDir, 'tsconfig.json'))
+  return configs.length > 0 && configs.every(({ options }) => options.noUncheckedIndexedAccess === true)
+}
+
 // A tsconfig can only point to others, as in the Vite template. Then the others count.
 function readTsconfigsWithFiles(tsconfigPath: string, visited = new Set<string>()): ts.ParsedCommandLine[] {
   const path = resolve(tsconfigPath)
@@ -236,6 +241,7 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
   if (options.typeAware) {
     const tsconfigRootDir = options.tsconfigRootDir ?? process.cwd()
     const strictNullChecks = hasStrictNullChecks(tsconfigRootDir)
+    const checksIndexes = hasUncheckedIndexedAccess(tsconfigRootDir)
 
     configs.push({
       name: 'halint/typescript/type-aware',
@@ -266,7 +272,9 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
         ],
         ...(strictNullChecks
           ? {
-              '@typescript-eslint/no-unnecessary-condition': [
+              // Without `noUncheckedIndexedAccess`, the types say that every item of a list exists.
+              ...(checksIndexes ? {} : { '@typescript-eslint/no-unnecessary-condition': 'off' }),
+              [checksIndexes ? '@typescript-eslint/no-unnecessary-condition' : 'halint/no-unnecessary-condition']: [
                 'error',
                 {
                   allowConstantLoopConditions: true,

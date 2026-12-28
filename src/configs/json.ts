@@ -1,5 +1,6 @@
 import jsonc from 'eslint-plugin-jsonc'
 
+import { GLOB_TSCONFIG } from '../globs'
 import { halintPlugin } from '../plugins/halint'
 
 import type { ConfigItem } from '../types'
@@ -56,7 +57,7 @@ export function json(options: { typescript?: boolean } = {}): ConfigItem[] {
       ? [
           {
             name: 'halint/json/tsconfig',
-            files: ['**/tsconfig.json', '**/tsconfig.*.json'],
+            files: GLOB_TSCONFIG,
             plugins: { halint: halintPlugin },
             rules: {
               'halint/strict-tsconfig': 'error',
