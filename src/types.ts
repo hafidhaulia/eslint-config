@@ -50,6 +50,13 @@ export interface OptionsReact {
   overrides?: Rules
 }
 
+export interface OptionsNext {
+  /**
+   * Extra rules merged on top of the Next.js rules.
+   */
+  overrides?: Rules
+}
+
 export interface OptionsReactLynx {
   /**
    * Enable `eslint-plugin-react-refresh`.
@@ -145,6 +152,10 @@ export interface OptionsConfig {
    * Enable React support. Auto-detected from the project dependencies.
    */
   react?: boolean | OptionsReact
+  /**
+   * Enable Next.js rules (App Router). Auto-detected from `next`.
+   */
+  next?: boolean | OptionsNext
   /**
    * Enable ReactLynx support. Auto-detected from `@lynx-js/react`.
    *

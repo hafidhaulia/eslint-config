@@ -4,7 +4,9 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 import { GLOB_SRC, GLOB_TESTS, GLOB_TS_ALL } from '../globs'
+import { allowReports, ancestors, findVariable, propertyName } from '../plugins/ast'
 
+import type { Node } from '../plugins/ast'
 import type { ConfigItem, OptionsReact } from '../types'
 import type { ESLint, Rule } from 'eslint'
 
@@ -69,12 +71,45 @@ export interface ReactOptions extends OptionsReact {
   typeAware?: boolean
 }
 
+// A source that the effect creates and closes takes its listeners with it.
+function isClosedSource(node: Node, context: Rule.RuleContext): boolean {
+  const call = node.type === 'CallExpression' ? node : node.parent
+  const callee = call?.type === 'CallExpression' ? call.callee : undefined
+  if (callee?.type !== 'MemberExpression' || callee.object.type !== 'Identifier') {
+    return false
+  }
+  const variable = findVariable(context, node, callee.object.name)
+  const definition = variable?.defs[0]
+  return definition?.type === 'Variable'
+    && definition.node.init?.type === 'NewExpression'
+    && variable?.references.some(({ identifier }) => /^(?:close|abort|terminate|disconnect)$/.test(propertyName((identifier as Node).parent as Node) ?? '')) === true
+}
+
+// Structured data for search engines, escaped as in the documentation of Next.js.
+function isEscapedJsonLd(node: Node, context: Rule.RuleContext): boolean {
+  const element = [node, ...[...ancestors(node)].map(({ parent }) => parent)].find(({ type }) => String(type) === 'JSXOpeningElement')
+  const text = element ? context.sourceCode.getText(element) : ''
+  return text.includes('application/ld+json') && text.includes('JSON.stringify') && text.includes('u003c')
+}
+
+function buildReactPlugin(plugin: ESLint.Plugin): ESLint.Plugin {
+  const rules: NonNullable<ESLint.Plugin['rules']> = { ...plugin.rules }
+  for (const [name, isAllowed] of [['web-api-no-leaked-event-listener', isClosedSource], ['dom-no-dangerously-set-innerhtml', isEscapedJsonLd]] as const) {
+    const original = rules[name]
+    if (original) {
+      rules[name] = allowReports(original as Rule.RuleModule, isAllowed)
+    }
+  }
+  return { ...plugin, rules }
+}
+
 export function reactConfig(options: ReactOptions = {}): ConfigItem[] {
   const recommended = eslintReact.configs[options.typescript ? 'recommended-typescript' : 'recommended']
 
   const configs: ConfigItem[] = [
     {
       ...recommended,
+      plugins: { ...recommended.plugins, '@eslint-react': buildReactPlugin(eslintReact) },
       name: 'halint/react',
       files: GLOB_SRC,
     },
@@ -156,6 +191,15 @@ export function reactConfig(options: ReactOptions = {}): ConfigItem[] {
     rules: {
       'react-hooks/globals': 'off',
       ...disabledA11yRules,
+    },
+  })
+
+  configs.push({
+    name: 'halint/react/e2e',
+    files: ['**/e2e/**/*.?([cm])[jt]s?(x)'],
+    rules: {
+      // A fixture of Playwright has a callback with the name `use`.
+      'react-hooks/rules-of-hooks': 'off',
     },
   })
 

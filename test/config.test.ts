@@ -254,7 +254,7 @@ describe('halint', () => {
   it('enforces type-aware async and unsafe-any rules by default', async () => {
     const { writeFileSync, unlinkSync } = await import('node:fs')
     const { join } = await import('node:path')
-    const filePath = join(process.cwd(), 'test/__type-aware__.ts')
+    const filePath = join(process.cwd(), 'src/__type-aware__.ts')
     const code = [
       'declare function getValue(): Promise<string> | string',
       '',

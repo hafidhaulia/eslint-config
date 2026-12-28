@@ -181,7 +181,7 @@ jobs:
               void 0
             })
             test('works', () => {
-              expect(1).toBe(1)
+              expect(['a', 'b'].join('-')).toBe('a-b')
             })
           })
           EOF

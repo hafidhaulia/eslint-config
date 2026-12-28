@@ -212,6 +212,7 @@ export default halint(
 | ESLint comments | ✅ | No blanket `eslint-disable`; disable comments require a description |
 | Vue | auto | `eslint-plugin-vue` recommended + SFC block order, script setup conventions, and no prop mutation |
 | React | auto | `@eslint-react` recommended + official `react-hooks` compiler rules + `eslint-plugin-jsx-a11y-x` (`a11y: false` to disable), optional React Refresh; type-aware adds `no-leaked-conditional-rendering` |
+| Next.js | auto | `core-web-vitals` of `@next/eslint-plugin-next` + rules for the App Router: server and client files, `params`, secrets, redirects, caching, Server Actions |
 | ReactLynx | auto | Official ReactLynx setup: `react-hooks` recommended-latest + `react-refresh`, no `@eslint-react` |
 | JSON | ✅ | `jsonc` recommended + sorted `package.json` keys and dependencies |
 | YAML | ✅ | `yml` recommended + 2-space indent and single quotes |
@@ -227,7 +228,7 @@ Default ignores include `dist`, `build`, `coverage`, `.next`, `.nuxt`, `.output`
 | --- | --- |
 | `halint/no-double-cast` | Disallow double type assertions (`as unknown as T`, `as never as T`, `as any as T`); off in test files |
 | `halint/no-unvalidated-json-parse` | Disallow `JSON.parse(...) as T` and `response.json() as T` except `as unknown` (off in tests) |
-| `halint/no-silent-catch` | Require `catch` and `.catch()` handlers to use the error, rethrow, log, or include `// expected: <why>` |
+| `halint/no-silent-catch` | Require `catch` and `.catch()` handlers to use the error, rethrow, log, show it to the user, or say in a comment why nothing is done |
 | `halint/no-only-tests` | Disallow `.only`, `fit`, and `fdescribe` in tests |
 | `halint/no-skipped-tests` | Disallow `.skip`, `.skip.each`, `xit`, `xdescribe`, and `xtest` in tests |
 | `halint/no-test-without-assertion` | Require at least one `expect*` or `assert*` call in inline `it`/`test` callbacks (ignores `it.todo`) |
@@ -235,6 +236,68 @@ Default ignores include `dist`, `build`, `coverage`, `.next`, `.nuxt`, `.output`
 | `halint/no-empty-error-message` | Disallow `new Error()` (and other built-in error classes) without a message |
 | `halint/no-inner-html` | Disallow `innerHTML`, `outerHTML`, `insertAdjacentHTML`, and `document.write` with HTML that is not a fixed text; numbers and imported images are allowed (off in tests) |
 | `halint/strict-tsconfig` | Require `"strict": true` in every tsconfig with files. Without it, `null` and implicit `any` are not checked |
+| `halint/no-sql-injection` | Disallow values inside the text of an SQL query |
+| `halint/no-shell-injection` | Disallow values inside a shell command |
+| `halint/no-insecure-random` | Disallow `Math.random()` for tokens, passwords, and codes |
+| `halint/no-hardcoded-secret` | Disallow keys, tokens, and passwords in the code |
+| `halint/no-disabled-tls` | Disallow turning off the check of TLS certificates |
+| `halint/no-post-message-any-origin` | Disallow `postMessage` to every origin |
+| `halint/no-token-in-storage` | Disallow tokens and passwords in `localStorage` and `sessionStorage` |
+| `halint/no-unchecked-fetch` | Require a check of `response.ok` or `response.status` before the body is read |
+| `halint/no-float-cents` | Require `Math.round()` when a parsed amount is multiplied by 100 |
+| `halint/no-localhost-fetch` | Disallow `fetch` of a fixed localhost URL |
+| `halint/no-stale-state-update` | Require the function form of a state setter after `await` |
+| `halint/no-open-cors` | Disallow credentials for every origin |
+| `halint/no-state-mutation` | Disallow changing a `useState` value or a prop in place |
+| `halint/no-await-in-loop` | Disallow `await` for each item of a list |
+| `halint/no-placeholder-comment` | Disallow comments that say that the real code is missing |
+| `halint/no-constant-assertion` | Disallow `expect(true).toBe(true)` |
+| `halint/no-conditional-assertion` | Disallow a test in which every assertion is inside a condition |
+| `halint/no-duplicate-test-title` | Disallow two tests with the same title in one group |
+| `halint/no-fixed-wait` | Disallow `page.waitForTimeout()` |
+| `halint/no-secret-fallback` | Disallow a fixed text as the fallback of a secret |
+| `halint/no-code-after-response` | Require `return` after an error response in an `if` |
+| `halint/no-sensitive-log` | Disallow passwords, tokens, and whole request bodies in logs |
+| `halint/no-open-redirect` | Disallow a redirect to a value of the request |
+| `halint/no-request-forgery` | Disallow `fetch` of a URL that the request gives |
+| `halint/no-timing-unsafe-comparison` | Disallow `===` for signatures |
+| `halint/no-new-value-in-selector` | Disallow a store selector that returns a new object or array |
+| `halint/query-key-has-inputs` | Require every value that `queryFn` uses in `queryKey` |
+| `halint/no-path-traversal` | Disallow a file path with a value of the request |
+| `halint/require-secure-session-cookie` | Require `httpOnly` for a cookie with a session or token |
+| `halint/no-reference-comparison` | Disallow `===` between two dates, or with a new object or array |
+| `halint/no-or-default-for-number` | Require `??` instead of `||` for the default of a number |
+| `halint/no-ignored-settled` | Require the result of `Promise.allSettled()` to be used |
+| `halint/no-stale-effect` | Require a cleanup in an effect that sets state after a request |
+
+The security rules look for known shapes of a mistake in one file. A clean run does not replace a review or a security scanner.
+
+With `next` installed, or with `next: true`:
+
+| Rule | What it does |
+| --- | --- |
+| `halint/next-client-component` | Require `use client` in a page or layout that uses client hooks or event handlers |
+| `halint/next-no-async-client-component` | Disallow async components in a file with `use client` |
+| `halint/next-no-server-export-in-client` | Disallow `metadata` and other server exports in a page or layout with `use client` |
+| `halint/next-async-params` | Require `Promise` types for `params` and `searchParams` |
+| `halint/next-env` | Disallow secrets in `NEXT_PUBLIC_` variables, and server variables in client files |
+| `halint/next-no-redirect-in-try` | Disallow `redirect()` and `notFound()` in a `try` with a `catch` |
+| `halint/next-no-legacy-import` | Disallow modules of the Pages Router in the `app` folder |
+| `halint/next-no-browser-global-in-render` | Disallow `window` and other browser globals while a component renders |
+| `halint/next-no-cookie-change-in-render` | Disallow setting or deleting a cookie while a page renders |
+| `halint/next-no-shared-request-state` | Disallow a value of a request in a variable of the module |
+| `halint/next-absolute-redirect` | Require an absolute URL for `NextResponse.redirect()` |
+| `halint/next-proxy-export` | Require the name that Next.js looks for in `proxy.ts` and `middleware.ts` |
+| `halint/next-link` | Require `<Link>` of Next.js for a page of the same site |
+| `halint/next-client-error-boundary` | Require `use client` in `error.tsx` |
+| `halint/next-search-params-suspense` | Require `Suspense` around `useSearchParams()` in a page |
+| `halint/next-no-navigation-in-render` | Disallow `router.push()` while a component renders |
+| `halint/next-no-date-in-render` | Disallow the current time while a Client Component renders |
+| `halint/next-fetch-options` | Disallow a relative URL for `fetch` on the server, and cache options that contradict each other |
+| `halint/next-route-handler` | Disallow a default export in a route handler |
+| `halint/next-serializable-props` | Disallow a `Date` in the props of `getServerSideProps` and `getStaticProps` |
+| `halint/next-server-action-auth` | Require a check of the user in a Server Action that changes or deletes data |
+| `halint/next-no-change-in-get` | Disallow changing data in a GET handler |
 
 ## Options
 
@@ -566,6 +629,13 @@ Konsepnya sederhana: semua aturan ketat aktif secara default. Kalau ada yang tid
 Install default hanya membawa satu advisory low dari `@eslint/markdown` → `katex` (khusus parsing math, belum ada fix upstream). Preset `formatters` bersifat opsional; saat ini rantai `eslint-plugin-format` → `oxfmt` → `tinypool@2.1.0` punya advisory critical, jadi aktifkan hanya jika perlu atau tambahkan override `tinypool: ^2.2.0` di `pnpm-workspace.yaml`.
 
 ## Changelog
+
+### `0.5.0`
+
+- **New preset for Next.js (App Router)**, on when `next` is installed. It has the `core-web-vitals` rules of `@next/eslint-plugin-next` and 22 rules for mistakes that only fail in the build or in production. Turn it off with `next: false`.
+- **New guardrails (existing projects will get new errors):** 33 rules for security, lost errors, React state, and tests that check nothing. See the table of `halint/` rules.
+- **Fewer false reports:** `console.info` is allowed, and `request.json().catch(() => null)`, listeners on a source that the effect closes, escaped JSON-LD, and Playwright fixtures are accepted. So are a `catch` that answers a check such as `new URL(text)`, a part of a program in a Markdown file, and the `jest` globals of a setup file. The folders `test`, `tests`, and `mocks` count as tests. `halint/no-await-in-loop` replaces `no-await-in-loop` and accepts retries, pages, and streams.
+- Every guardrail is tested with realistic samples in `test/corpus`, written by somebody who did not know the rules.
 
 ### `0.4.0`
 

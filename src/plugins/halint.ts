@@ -1,6 +1,11 @@
 import ts from 'typescript'
 
+import { enclosingFunction, functionName } from './ast'
+import { nextRules } from './next'
+import { safetyRules } from './safety'
 import { strictTsconfig } from './strict-tsconfig'
+import { testRules } from './test-rules'
+import { valueRules } from './values'
 
 import type { ESLint, Rule, Scope } from 'eslint'
 
@@ -21,11 +26,14 @@ const TEST_CASE_MODIFIERS = new Set([
   'skipIf',
 ])
 const TEST_IDENTIFIERS = new Set(['describe', 'it', 'test', 'suite', 'context', 'specify'])
-const ASSERTION_CALL_RE = /^(?:expect|assert)/
+// Also a helper such as `verifyTotals()`, and queries that fail when nothing is found.
+const ASSERTION_CALL_RE = /^(?:expect|assert|verify|check|ensure|refuse|waitForURL$|find(?:All)?By[A-Z])/
 const FOCUSED_TEST_IDENTIFIERS = new Set(['fit', 'fdescribe'])
 const SKIPPED_TEST_IDENTIFIERS = new Set(['xdescribe', 'xit', 'xtest'])
 const UNFINISHED_ERROR_PATTERN = /\bnot implemented\b|^\s*todo\b/i
 const EXPECTED_CATCH_COMMENT = /^\s*expected:\s*\S/i
+// These throw when a text is not valid, so `catch` is the answer to a question.
+const PARSE_RE = /\bnew (?:URL|RegExp)\(|\bJSON\.parse\(|\bdecodeURI(?:Component)?\(|\batob\(|\bBigInt\(/
 const DOUBLE_CAST_INTERMEDIATE_TYPES = new Set(['TSUnknownKeyword', 'TSNeverKeyword', 'TSAnyKeyword'])
 const BUILTIN_ERROR_CLASSES = new Set([
   'Error',
@@ -56,6 +64,39 @@ function isLoggingCall(node: Rule.Node): boolean {
   return obj.type === 'Identifier' && (obj.name === 'console' || obj.name === 'logger')
 }
 
+// `setFailed(true)`, `setError('Could not load')`, `toast.error(...)`
+function isShownToUser(node: Rule.Node): boolean {
+  if (node.type !== 'CallExpression') {
+    return false
+  }
+  const { callee } = node
+  const [value] = node.arguments
+  if (callee.type === 'MemberExpression') {
+    return callee.object.type === 'Identifier' && callee.object.name === 'toast'
+  }
+  if (callee.type !== 'Identifier' || !/^(?:set[A-Z]|toast$)/.test(callee.name)) {
+    return false
+  }
+  const isText = (value?.type === 'Literal' && typeof value.value === 'string' && value.value !== '') || value?.type === 'TemplateLiteral'
+  const isEmpty = value === undefined
+    || (value.type === 'Literal' && !value.value)
+    || (value.type === 'Identifier' && value.name === 'undefined')
+  // `setFailed(true)` and `setFailedId(id)`, but also `setCopied(false)`
+  const isFailure = /error|fail|problem/i.test(callee.name)
+    ? !isEmpty
+    : /copied|ok|success|succeeded|valid|saved|sent|connected|online|available|supported/i.test(callee.name) && value?.type === 'Literal' && value.value === false
+  return callee.name === 'toast' || isText || isFailure
+}
+
+// `return NextResponse.json({ error: 'Bad payload' }, { status: 400 })`
+function isErrorResponse(node: Rule.Node): boolean {
+  return node.type === 'Property'
+    && node.key.type === 'Identifier'
+    && node.key.name === 'status'
+    && node.value.type === 'Literal'
+    && Number(node.value.value) >= 400
+}
+
 function hasHandledError(root: Rule.Node, paramName: string | null): boolean {
   let handled = false
   const visit = (node: unknown): void => {
@@ -72,7 +113,7 @@ function hasHandledError(root: Rule.Node, paramName: string | null): boolean {
     if (typeof astNode.type !== 'string') {
       return
     }
-    if (astNode.type === 'ThrowStatement' || isLoggingCall(astNode)) {
+    if (astNode.type === 'ThrowStatement' || isLoggingCall(astNode) || isShownToUser(astNode) || isErrorResponse(astNode)) {
       handled = true
       return
     }
@@ -200,26 +241,71 @@ const noUnvalidatedJsonParse: Rule.RuleModule = {
   },
 }
 
+// `expected: ...`, or a sentence with a reason. `// ignore` says nothing.
+function saysWhy(handler: Rule.Node, context: Rule.RuleContext): boolean {
+  // An answer of `true` lets something through when the check itself fails.
+  const allowsAnyway = /\breturn true\b|=> true$/.test(context.sourceCode.getText(handler))
+  return context.sourceCode.getCommentsInside(handler).some(({ value }) => {
+    const words = value.split(/[^\w']+/).filter(Boolean)
+    return EXPECTED_CATCH_COMMENT.test(value)
+      || (!allowsAnyway && words.length >= 4 && !/^(?:ignore|silent|do|nothing)/i.test(words[0] ?? ''))
+  })
+}
+
+const DENY_WORDS = new Set(['block', 'blocked', 'blocklisted', 'deny', 'denied', 'ban', 'banned', 'expired', 'revoked', 'suspicious', 'forbidden', 'unsafe', 'malicious', 'reject', 'rejected'])
+
+// The words of `isBlockedHost`, `should_block`, or `denyOrigin`, but not `bank`.
+function isDenyName(name: string): boolean {
+  return name.split(/(?=[A-Z])|_/).some((word) => DENY_WORDS.has(word.toLowerCase()))
+}
+
+// `try { return new URL(text).origin === origin } catch { return false }`
+function isValidityCheck(node: Rule.Node, context: Rule.RuleContext): boolean {
+  if (node.type !== 'CatchClause' || node.body.body.length !== 1 || node.parent.type !== 'TryStatement') {
+    return false
+  }
+  // `isBlocked()` must not answer `false` for a text that it cannot read.
+  const owner = enclosingFunction(node)
+  if (owner && isDenyName(functionName(owner) ?? '')) {
+    return false
+  }
+  const answer = node.body.body[0]
+  const isAnswer = answer?.type === 'ReturnStatement' && /^return(?: (?:false|null|undefined))?;?$/.test(context.sourceCode.getText(answer))
+  const code = context.sourceCode.getText(node.parent.block)
+  return isAnswer && PARSE_RE.test(code) && !/\bawait\b/.test(code)
+}
+
+// `fail('...')` with the return type `never`
+function endsProgram(node: Rule.Node, context: Rule.RuleContext): boolean {
+  const { getTypeAtLocation } = context.sourceCode.parserServices as { getTypeAtLocation?: (node: Rule.Node) => ts.Type }
+  return node.type === 'BlockStatement' && node.body.some((statement) => (
+    statement.type === 'ExpressionStatement'
+    && statement.expression.type === 'CallExpression'
+    && (/^process\.exit$/.test(context.sourceCode.getText(statement.expression.callee))
+      || ((getTypeAtLocation?.(statement.expression as Rule.Node).flags ?? 0) & ts.TypeFlags.Never) !== 0)
+  ))
+}
+
 const noSilentCatch: Rule.RuleModule = {
   meta: {
     type: 'problem',
     docs: {
       description: 'Disallow silent `catch {}` blocks and empty `.catch(() => {})` handlers.',
     },
-    schema: [],
+    schema: [{ type: 'object', properties: { allowHandlers: { type: 'boolean' } }, additionalProperties: false }],
     messages: {
       noSilentCatch: 'Avoid silent catch blocks. Handle, log, or rethrow the error.',
     },
   },
   create(context) {
+    const { allowHandlers = false } = (context.options[0] ?? {}) as { allowHandlers?: boolean }
     return {
       CatchClause(node) {
-        const comments = context.sourceCode.getCommentsInside(node.body)
-        if (comments.some((c) => EXPECTED_CATCH_COMMENT.test(c.value))) {
+        if (saysWhy(node.body as Rule.Node, context)) {
           return
         }
         const paramName = node.param?.type === 'Identifier' ? node.param.name : null
-        if (!hasHandledError(node.body as Rule.Node, paramName)) {
+        if (!isValidityCheck(node, context) && !endsProgram(node.body as Rule.Node, context) && !hasHandledError(node.body as Rule.Node, paramName)) {
           context.report({
             node,
             messageId: 'noSilentCatch',
@@ -228,7 +314,8 @@ const noSilentCatch: Rule.RuleModule = {
       },
       CallExpression(node) {
         if (
-          node.callee.type === 'MemberExpression'
+          !allowHandlers
+          && node.callee.type === 'MemberExpression'
           && node.callee.property.type === 'Identifier'
           && node.callee.property.name === 'catch'
           && node.arguments.length >= 1
@@ -237,11 +324,16 @@ const noSilentCatch: Rule.RuleModule = {
           if (!handler) {
             return
           }
-          const comments = context.sourceCode.getCommentsInside(handler)
-          if (comments.some((c) => EXPECTED_CATCH_COMMENT.test(c.value))) {
+          if (saysWhy(handler as Rule.Node, context)) {
             return
           }
-          if (isSilentCatchHandler(handler as Rule.Node)) {
+          // `request.json().catch(() => null)`: the value is checked after this.
+          const source = node.callee.object
+          const isJson = source.type === 'CallExpression'
+            && source.callee.type === 'MemberExpression'
+            && source.callee.property.type === 'Identifier'
+            && /^(?:json|text)$/.test(source.callee.property.name)
+          if (!isJson && isSilentCatchHandler(handler as Rule.Node)) {
             context.report({
               node,
               messageId: 'noSilentCatch',
@@ -481,7 +573,8 @@ function hasAssertionCall(root: Rule.Node): boolean {
     if (typeof astNode.type !== 'string') {
       return
     }
-    if (isAssertionCall(astNode)) {
+    // `throw new Error('no answer')` also fails the test.
+    if (isAssertionCall(astNode) || astNode.type === 'ThrowStatement') {
       found = true
       return
     }
@@ -583,5 +676,9 @@ export const halintPlugin: ESLint.Plugin = {
     'no-empty-error-message': noEmptyErrorMessage,
     'no-inner-html': noInnerHtml,
     'strict-tsconfig': strictTsconfig,
+    ...safetyRules,
+    ...testRules,
+    ...nextRules,
+    ...valueRules,
   },
 }

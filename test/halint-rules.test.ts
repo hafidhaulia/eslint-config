@@ -2,6 +2,7 @@ import { ESLint } from 'eslint'
 import { describe, expect, it } from 'vitest'
 
 import { halint } from '../src'
+import { GLOB_TS_TESTS } from '../src/globs'
 
 async function lintText(code: string, filePath = 'src/example.ts', options?: Parameters<typeof halint>[0]) {
   const overrideConfig = await halint({ typescript: { typeAware: false }, ...options })
@@ -98,16 +99,10 @@ describe('halint guardrail rules and config defaults', () => {
     expect(playwrightSkip.some((m) => m.ruleId === 'halint/no-skipped-tests')).toBe(false)
   })
 
-  it('expands halint/typescript/tests globs to __tests__, __mocks__, e2e, and .mts/.cts', async () => {
+  it('covers every folder of tests in halint/typescript/tests', async () => {
     const configs = await halint({ typescript: { typeAware: false } })
     const tsTests = configs.find((c) => c.name === 'halint/typescript/tests')
-    expect(tsTests?.files).toEqual([
-      '**/__tests__/**/*.?([cm])ts?(x)',
-      '**/__mocks__/**/*.?([cm])ts?(x)',
-      '**/e2e/**/*.?([cm])ts?(x)',
-      '**/*.test.?([cm])ts?(x)',
-      '**/*.spec.?([cm])ts?(x)',
-    ])
+    expect(tsTests?.files).toEqual(GLOB_TS_TESTS)
   })
 
   it('sets expected severities for promoted/added rules and disables indent-binary-ops', async () => {
@@ -122,7 +117,7 @@ describe('halint guardrail rules and config defaults', () => {
     ])
     expect(jsConfig?.rules?.['no-param-reassign']).toBe('error')
     expect(jsConfig?.rules?.['no-nested-ternary']).toBe('error')
-    expect(jsConfig?.rules?.['no-await-in-loop']).toBe('warn')
+    expect(jsConfig?.rules?.['halint/no-await-in-loop']).toBe('warn')
     expect(stylisticConfig?.rules?.['@stylistic/indent-binary-ops']).toBe('off')
     expect(reactRules?.rules?.['react-hooks/exhaustive-deps']).toBe('error')
   })

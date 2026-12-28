@@ -162,7 +162,8 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
         '@typescript-eslint/ban-ts-comment': [
           'error',
           {
-            'ts-expect-error': 'allow-with-description',
+            // A reason such as "the types do not match" only repeats the error.
+            'ts-expect-error': { descriptionFormat: '^(?!\\W*(?:the |this |a |fix |ignore |wrong |bad )*(?:types? ?(?:script)?|ts|error)\\b[^.,;:]{0,40}$)' },
             'ts-ignore': true,
             'ts-nocheck': true,
             'ts-check': false,

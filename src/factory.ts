@@ -10,6 +10,7 @@ import {
   javascript,
   json,
   markdownConfig,
+  nextConfig,
   reactConfig,
   reactLynxConfig,
   stylisticConfig,
@@ -42,6 +43,7 @@ export function halint(
 
   const typescriptEnabled = options.typescript ?? isPackageExists('typescript')
   const vueEnabled = options.vue ?? (isPackageExists('vue') || isPackageExists('nuxt'))
+  const nextEnabled = options.next ?? isPackageExists('next')
   const reactLynxEnabled = options.reactlynx ?? isPackageExists('@lynx-js/react')
   const reactEnabled = options.react ?? (!reactLynxEnabled && isPackageExists('react'))
 
@@ -96,6 +98,10 @@ export function halint(
         typescript: Boolean(typescriptEnabled),
       }),
     )
+  }
+
+  if (nextEnabled) {
+    configs.push(...nextConfig(getOptions(nextEnabled)))
   }
 
   if (reactLynxEnabled) {
