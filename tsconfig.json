@@ -21,5 +21,8 @@
     "src",
     "test",
     "*.config.ts"
+  ],
+  "exclude": [
+    "test/corpus"
   ]
 }

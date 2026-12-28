@@ -448,3 +448,75 @@ describe('0.2.1 urgent fixes', () => {
     expect(scriptResult.messages.map((m) => m.ruleId)).not.toContain('no-await-in-loop')
   })
 })
+
+describe('0.5.0 fewer false reports', () => {
+  function withCatch(body: string, before = ''): string {
+    return `${before}export function f(run: () => void): void {\n  try {\n    run()\n  } catch {\n    ${body}\n  }\n}\n`
+  }
+
+  it.each([
+    ['answers a check of a text', 'export function isUrl(text: string): boolean {\n  try {\n    return new URL(text).protocol === \'https:\'\n  } catch {\n    return false\n  }\n}\n'],
+    ['answers a check in a function with `bank` in its name', 'export function parseBankUrl(text: string): URL | null {\n  try {\n    return new URL(text)\n  } catch {\n    return null\n  }\n}\n'],
+    ['has a sentence that says why', withCatch('// Storage is blocked; the page works without it.')],
+    ['ends the program', withCatch('fail(\'not valid\')', 'declare function fail(text: string): never\n')],
+    ['shows the error to the user', withCatch('setError(\'Could not load\')', 'declare function setError(text: string): void\n')],
+  ])('accepts a catch that %s', async (_name, code) => {
+    const result = await lintSample(code, 'src/a.ts')
+    expect(result.messages.map((m) => m.ruleId)).toEqual([])
+  })
+
+  it.each([
+    withCatch('// ignore the error that we get here'),
+    withCatch('setLoading(false)', 'declare function setLoading(on: boolean): void\n'),
+  ])('still reports a catch that hides the error', async (code) => {
+    const result = await lintSample(code, 'src/a.ts')
+    expect(result.messages.map((m) => m.ruleId)).toContain('halint/no-silent-catch')
+  })
+
+  it('accepts a part of a program in a document, and still lints a whole one', async () => {
+    const root = createTempProject()
+    writeProjectFile(root, 'docs/guide.md', '# Guide\n\n```ts\nconst a = () => { ... };\n```\n\n```js\nvar b = 1\n```\n')
+    const eslint = new ESLint({
+      cwd: root,
+      overrideConfigFile: true,
+      overrideConfig: await halint({ gitignore: false, typescript: { typeAware: false } }),
+    })
+    const [result] = await eslint.lintFiles(['docs/guide.md'])
+    expect(result?.fatalErrorCount).toBe(0)
+    expect(result?.messages.map((m) => m.ruleId)).toContain('no-var')
+  })
+
+  it.each([
+    ['a catch that allows access anyway', 'src/a.ts', 'export function canPay(check: () => boolean): boolean {\n  try {\n    return check()\n  } catch {\n    // The limit service can be slow.\n    return true\n  }\n}\n', 'halint/no-silent-catch'],
+    ['a real key in a test', 'src/a.test.ts', `export const key = '${['gh', 'p_'].join('')}R7kQ2vXz9LmT4bNc8WsYp3HdJf6GaEu5Ko1i'\n`, 'halint/no-hardcoded-secret'],
+    ['a key in a template string', 'src/a.ts', `export const key = \`${['gl', 'pat-'].join('')}R7kQ2vXz9LmT4bNc8WsY\`\n`, 'halint/no-hardcoded-secret'],
+    ['a check that lets a broken text through', 'src/a.ts', 'export function isBlockedHost(text: string): boolean {\n  try {\n    return new URL(text).hostname === \'evil.test\'\n  } catch {\n    return false\n  }\n}\n', 'halint/no-silent-catch'],
+    ['a deny check with another name', 'src/a.ts', 'export function shouldBlock(text: string): boolean {\n  try {\n    return new URL(text).hostname === \'evil.test\'\n  } catch {\n    return false\n  }\n}\n', 'halint/no-silent-catch'],
+    ['a deny check in a class', 'src/a.ts', 'export class Hosts {\n  isBlocked(text: string): boolean {\n  try {\n    return new URL(text).hostname === \'evil.test\'\n  } catch {\n    return false\n  }\n  }\n}\n', 'halint/no-silent-catch'],
+    ['a private key after a line break', 'src/a.ts', `export const key = \`\n${['-----BEGIN', 'PRIVATE KEY'].join(' ')}-----\nabc\`\n`, 'halint/no-hardcoded-secret'],
+    ['a token in a log', 'src/a.ts', 'export function f(token: string): void {\n  console.info(`Reset ${token}`)\n}\n', 'halint/no-sensitive-log'],
+    ['a log of a path that nobody checks', 'src/a.ts', 'import path from \'node:path\'\nimport { readFile } from \'node:fs/promises\'\n\nexport async function f(request: { query: { name: string } }): Promise<string> {\n  const file = path.join(\'files\', request.query.name)\n  console.info(file)\n  return readFile(file, \'utf8\')\n}\n', 'halint/no-path-traversal'],
+    ['a query with a part of a URL', 'src/a.ts', 'declare const db: { query: (sql: string) => unknown }\nexport function f(url: string): unknown {\n  const name = url.split(\'?\')[1]\n  return db.query(`SELECT * FROM users WHERE name = ${name}`)\n}\n', 'halint/no-sql-injection'],
+    ['a path that names itself', 'src/a.ts', 'import path from \'node:path\'\nimport { readFile } from \'node:fs/promises\'\n\nexport async function f(): Promise<string> {\n  const file: string = path.join(\'a\', file)\n  return readFile(file, \'utf8\')\n}\n', 'no-use-before-define'],
+    ['code in a mocks folder of the app', 'src/app/mocks/db.ts', 'declare const db: { query: (sql: string) => unknown }\nexport const f = (id: string): unknown => db.query(`SELECT * FROM users WHERE id = ${id}`)\n', 'halint/no-sql-injection'],
+    ['a command from a variable', 'src/a.ts', 'import { exec } from \'node:child_process\'\n\nexport function f(name: string): void {\n  const command = `convert ${name}`\n  exec(command)\n}\n', 'halint/no-shell-injection'],
+  ])('still reports %s', async (_name, path, code, rule) => {
+    const result = await lintSample(code, path)
+    expect(result.messages.map((m) => m.ruleId)).toContain(rule)
+  })
+
+  it('requires the check of a Server Action before the change', async () => {
+    const code = (body: string) => `'use server'\n\ndeclare const db: { post: { delete: (args: { where: { id: string } }) => Promise<void> } }\ndeclare function requireUser(): Promise<void>\n\nexport const remove = async (id: string): Promise<void> => {\n${body}}\n`
+    const change = '  await db.post.delete({ where: { id } })\n'
+    const check = '  await requireUser()\n'
+    const late = await lintSample(code(change + check), 'src/app/actions.ts', { next: true })
+    expect(late.messages.map((m) => m.ruleId)).toContain('halint/next-server-action-auth')
+    const first = await lintSample(code(check + change), 'src/app/actions.ts', { next: true })
+    expect(first.messages.map((m) => m.ruleId)).not.toContain('halint/next-server-action-auth')
+  })
+
+  it('knows the globals of a test setup file', async () => {
+    const result = await lintSample('jest.mock(\'./a\', () => ({}))\n', 'jest.setup.js')
+    expect(result.messages.map((m) => m.ruleId)).toEqual([])
+  })
+})
