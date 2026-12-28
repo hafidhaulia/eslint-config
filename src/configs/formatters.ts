@@ -7,10 +7,11 @@ export interface FormatterOptions extends OptionsFormatters {
 async function loadFormat() {
   try {
     return (await import('eslint-plugin-format')).default
-  } catch {
+  } catch (error) {
     throw new Error(
       '`eslint-plugin-format` is required to use the `formatters` preset. '
       + 'Install it with `pnpm add -D eslint-plugin-format`.',
+      { cause: error },
     )
   }
 }
