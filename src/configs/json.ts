@@ -1,5 +1,7 @@
 import jsonc from 'eslint-plugin-jsonc'
 
+import { halintPlugin } from '../plugins/halint'
+
 import type { ConfigItem } from '../types'
 
 const PACKAGE_JSON_ORDER = [
@@ -30,7 +32,7 @@ const PACKAGE_JSON_ORDER = [
   'pnpm',
 ]
 
-export function json(): ConfigItem[] {
+export function json(options: { typescript?: boolean } = {}): ConfigItem[] {
   return [
     ...jsonc.configs['flat/recommended-with-jsonc'],
     {
@@ -50,5 +52,17 @@ export function json(): ConfigItem[] {
         ],
       },
     },
+    ...(options.typescript
+      ? [
+          {
+            name: 'halint/json/tsconfig',
+            files: ['**/tsconfig.json', '**/tsconfig.*.json'],
+            plugins: { halint: halintPlugin },
+            rules: {
+              'halint/strict-tsconfig': 'error',
+            },
+          } satisfies ConfigItem,
+        ]
+      : []),
   ]
 }

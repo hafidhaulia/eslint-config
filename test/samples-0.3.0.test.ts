@@ -146,6 +146,35 @@ describe('0.3.0 guardrails', () => {
     }
   })
 
+  it('allows a number and the URL of a bundled image in HTML, as in the Vite template', async () => {
+    const good = await lintSample(
+      [
+        'import logo from \'./logo.svg\'',
+        '',
+        'export function show(el: HTMLElement, count: number): void {',
+        '  el.innerHTML = `<img src="${logo}" alt=""> ${count} ${count + 1}`',
+        '}',
+        '',
+      ].join('\n'),
+      'src/show.ts',
+    )
+    expect(good.fatalErrorCount).toBe(0)
+    expect(good.messages.map((m) => m.ruleId)).not.toContain('halint/no-inner-html')
+
+    for (const code of [
+      'import { name } from \'./user\'\nexport function f(el: HTMLElement): void {\n  el.innerHTML = `<b>${name}</b>`\n}\n',
+      'export function f(el: HTMLElement, logo: string, n: number): void {\n  el.innerHTML = `${n} ${logo}`\n}\n',
+      'import logo from \'./logo.svg\'\nexport function f(el: HTMLElement): void {\n  el.innerHTML = `${logo}`\n  const g = (logo: string) => {\n    el.innerHTML = `${logo}`\n  }\n  g(logo)\n}\n',
+    ]) {
+      const bad = await lintSample(code, 'src/show.ts')
+      expect(bad.messages.filter((m) => m.ruleId === 'halint/no-inner-html'), code).toHaveLength(1)
+    }
+
+    const javascript = await lintSample('export function f(el, count) {\n  el.innerHTML = `${count}`\n}\n', 'src/show.js', { typescript: false })
+    expect(javascript.fatalErrorCount).toBe(0)
+    expect(javascript.messages.map((m) => m.ruleId)).toContain('halint/no-inner-html')
+  })
+
   it('keeps the rules for data and errors out of tests', async () => {
     const code = [
       'it(\'reads\', async () => {',

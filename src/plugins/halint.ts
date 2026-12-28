@@ -1,4 +1,10 @@
-import type { ESLint, Rule } from 'eslint'
+import ts from 'typescript'
+
+import { strictTsconfig } from './strict-tsconfig'
+
+import type { ESLint, Rule, Scope } from 'eslint'
+
+const ASSET_FILE_RE = /\.(?:avif|gif|jpe?g|png|svg|webp)(?:\?.*)?$/
 
 const TEST_CASE_IDENTIFIERS = new Set(['it', 'test'])
 const TEST_CASE_MODIFIERS = new Set([
@@ -490,8 +496,34 @@ function hasAssertionCall(root: Rule.Node): boolean {
   return found
 }
 
-function isFixedText(node: Rule.Node): boolean {
-  return node.type === 'Literal' || (node.type === 'TemplateLiteral' && node.expressions.length === 0)
+// The URL of a bundled file, such as `import logo from './logo.svg'`.
+function isImportedAsset(node: Rule.Node, scope: Scope.Scope | null): boolean {
+  if (node.type !== 'Identifier') {
+    return false
+  }
+  for (let current = scope; current; current = current.upper) {
+    const variable = current.set.get(node.name)
+    if (variable) {
+      return variable.defs.some((def) => def.type === 'ImportBinding' && ASSET_FILE_RE.test(String(def.parent.source.value)))
+    }
+  }
+  return false
+}
+
+// Type information is there only when the type-aware rules are on.
+function isNumber(node: Rule.Node, context: Rule.RuleContext): boolean {
+  const { getTypeAtLocation } = context.sourceCode.parserServices as { getTypeAtLocation?: (node: Rule.Node) => ts.Type }
+  return getTypeAtLocation !== undefined && (getTypeAtLocation(node).flags & ts.TypeFlags.NumberLike) !== 0
+}
+
+function isFixedText(node: Rule.Node, context: Rule.RuleContext): boolean {
+  if (node.type === 'Literal') {
+    return true
+  }
+  return node.type === 'TemplateLiteral' && node.expressions.every((expression) => (
+    isImportedAsset(expression as Rule.Node, context.sourceCode.getScope(node))
+    || isNumber(expression as Rule.Node, context)
+  ))
 }
 
 const noInnerHtml: Rule.RuleModule = {
@@ -512,7 +544,7 @@ const noInnerHtml: Rule.RuleModule = {
           node.left.type === 'MemberExpression'
           && node.left.property.type === 'Identifier'
           && (node.left.property.name === 'innerHTML' || node.left.property.name === 'outerHTML')
-          && !isFixedText(node.right as Rule.Node)
+          && !isFixedText(node.right as Rule.Node, context)
         ) {
           context.report({ node, messageId: 'noInnerHtml' })
         }
@@ -528,7 +560,7 @@ const noInnerHtml: Rule.RuleModule = {
         } else if (property.name === 'write' && object.type === 'Identifier' && object.name === 'document') {
           html = node.arguments[0]
         }
-        if (html && !isFixedText(html as Rule.Node)) {
+        if (html && !isFixedText(html as Rule.Node, context)) {
           context.report({ node, messageId: 'noInnerHtml' })
         }
       },
@@ -550,5 +582,6 @@ export const halintPlugin: ESLint.Plugin = {
     'no-unfinished-error': noUnfinishedError,
     'no-empty-error-message': noEmptyErrorMessage,
     'no-inner-html': noInnerHtml,
+    'strict-tsconfig': strictTsconfig,
   },
 }

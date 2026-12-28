@@ -115,7 +115,7 @@ export function halint(
   }
 
   if (options.json !== false) {
-    configs.push(...json())
+    configs.push(...json({ typescript: Boolean(typescriptEnabled) }))
   }
 
   if (options.yaml !== false) {
