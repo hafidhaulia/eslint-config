@@ -105,6 +105,7 @@ jobs:
         template:
           - vite-react
           - vite-vue
+          - vite-vanilla
           - nextjs
     steps:
       - uses: actions/checkout@v7
@@ -137,6 +138,9 @@ jobs:
             vite-vue)
               npm create vite@latest app -- --template vue-ts
               ;;
+            vite-vanilla)
+              npm create vite@latest app -- --template vanilla-ts
+              ;;
             nextjs)
               npx create-next-app@latest app --ts --eslint --app --src-dir --no-tailwind --import-alias "@/*" --yes
               ;;
@@ -146,7 +150,7 @@ jobs:
         run: |
           cd /tmp/smoke/app
           npm install --no-audit --no-fund
-          if [ "${{ matrix.template }}" = "vite-react" ]; then
+          if [ "${{ matrix.template }}" = "vite-react" ] || [ "${{ matrix.template }}" = "vite-vanilla" ]; then
             npm install -D --no-audit --no-fund "typescript@npm:@typescript/typescript6@^6.0.2" "@typescript/native@npm:typescript@^7.0.2" eslint "$TARBALL"
           else
             npm install -D --no-audit --no-fund eslint "$TARBALL"
@@ -181,7 +185,7 @@ jobs:
             })
           })
           EOF
-          if [ "${{ matrix.template }}" = "vite-react" ]; then
+          if [ "${{ matrix.template }}" = "vite-react" ] || [ "${{ matrix.template }}" = "vite-vanilla" ]; then
             mkdir -p src/components/ui
             cat <<'EOF' > src/components/ui/card.tsx
           import type { HTMLAttributes } from 'react'
@@ -217,12 +221,12 @@ jobs:
             const ruleIds = results.flatMap((r) => r.messages).map((m) => m.ruleId).filter(Boolean);
             const badImports = ruleIds.filter((id) => id.startsWith("import-x/") && id !== "import-x/order" && id !== "import-x/newline-after-import");
             if (badImports.length > 0) throw new Error("Unexpected import-x rules: " + [...new Set(badImports)].join(", "));
-            const badRules = ruleIds.filter((id) => id === "halint/no-test-without-assertion" || id.startsWith("jsx-a11y-x/"));
-            if (badRules.length > 0) throw new Error("Unexpected 0.2.1 rules: " + [...new Set(badRules)].join(", "));
+            const badRules = ruleIds.filter((id) => id.startsWith("halint/") || id.startsWith("jsx-a11y-x/"));
+            if (badRules.length > 0) throw new Error("Unexpected rules: " + [...new Set(badRules)].join(", "));
           '
           case "${{ matrix.template }}" in
             vite-react) TARGET="src/main.tsx" ;;
-            vite-vue) TARGET="src/main.ts" ;;
+            vite-vue | vite-vanilla) TARGET="src/main.ts" ;;
             nextjs) TARGET="src/app/page.tsx" ;;
           esac
           printf '\nexport function _smokeFloating() {\n  Promise.resolve(1)\n}\n' >> "$TARGET"
@@ -232,5 +236,17 @@ jobs:
             const rules = results.flatMap((r) => r.messages.map((m) => m.ruleId));
             if (!rules.includes("@typescript-eslint/no-floating-promises")) {
               throw new Error("Expected @typescript-eslint/no-floating-promises, got: " + rules.join(", "));
+            }
+          '
+
+      - name: Check that a tsconfig that is not strict is reported
+        run: |
+          cd /tmp/smoke/app
+          echo '{"compilerOptions":{"strict":false}}' > e2e/tsconfig.json
+          npx eslint e2e/tsconfig.json --format json -o /tmp/strict.json || [ $? -eq 1 ]
+          node -e '
+            const rules = require("/tmp/strict.json").flatMap((r) => r.messages.map((m) => m.ruleId));
+            if (!rules.includes("halint/strict-tsconfig")) {
+              throw new Error("Expected halint/strict-tsconfig, got: " + rules.join(", "));
             }
           '

@@ -31,6 +31,19 @@ pnpm add -D typescript
 > npm install -D "typescript@npm:@typescript/typescript6@^6.0.2" "@typescript/native@npm:typescript@^7.0.2"
 > ```
 
+Use a strict `tsconfig.json`. `halint/strict-tsconfig` reports when `strict` is off. `noUncheckedIndexedAccess` is optional, and recommended for new projects: `list[0]` can then be `undefined`.
+
+```json
+{
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true
+  }
+}
+```
+
+An existing project that is not strict yet can freeze the report with `eslint . --suppress-all`, and turn the options on step by step.
+
 The `formatters` preset is optional and loaded lazily. Enable it only if you need CSS/HTML formatting:
 
 ```bash
@@ -107,7 +120,10 @@ Run lint in CI before tests:
 ```yaml
 - run: pnpm install --frozen-lockfile
 - run: pnpm lint
+- run: pnpm exec tsc --noEmit
 ```
+
+Keep `tsc --noEmit` next to ESLint (`vue-tsc` for Vue, `tsc -b` for a tsconfig with `references`). ESLint does not report type errors, such as a text where a number is expected.
 
 For strict repositories, use `eslint . --max-warnings 0` if warnings should block merges.
 
@@ -217,7 +233,8 @@ Default ignores include `dist`, `build`, `coverage`, `.next`, `.nuxt`, `.output`
 | `halint/no-test-without-assertion` | Require at least one `expect*` or `assert*` call in inline `it`/`test` callbacks (ignores `it.todo`) |
 | `halint/no-unfinished-error` | Disallow throwing built-in errors with `Not implemented` or leading `TODO` messages |
 | `halint/no-empty-error-message` | Disallow `new Error()` (and other built-in error classes) without a message |
-| `halint/no-inner-html` | Disallow `innerHTML`, `outerHTML`, `insertAdjacentHTML`, and `document.write` with HTML that is not a fixed text (off in tests) |
+| `halint/no-inner-html` | Disallow `innerHTML`, `outerHTML`, `insertAdjacentHTML`, and `document.write` with HTML that is not a fixed text; numbers and imported images are allowed (off in tests) |
+| `halint/strict-tsconfig` | Require `"strict": true` in every tsconfig with files. Without it, `null` and implicit `any` are not checked |
 
 ## Options
 
@@ -549,6 +566,12 @@ Konsepnya sederhana: semua aturan ketat aktif secara default. Kalau ada yang tid
 Install default hanya membawa satu advisory low dari `@eslint/markdown` → `katex` (khusus parsing math, belum ada fix upstream). Preset `formatters` bersifat opsional; saat ini rantai `eslint-plugin-format` → `oxfmt` → `tinypool@2.1.0` punya advisory critical, jadi aktifkan hanya jika perlu atau tambahkan override `tinypool: ^2.2.0` di `pnpm-workspace.yaml`.
 
 ## Changelog
+
+### `0.4.0`
+
+- `halint/no-inner-html` accepts numbers and imported images in a template string, as in the Vite template without a framework.
+- **New guardrails (existing projects can get new errors):** `halint/strict-tsconfig`, `@typescript-eslint/restrict-plus-operands`, `@typescript-eslint/no-unsafe-unary-minus`, and `@typescript-eslint/no-mixed-enums`.
+- `@typescript-eslint/no-unnecessary-condition` is also on when `tsconfig.json` only points to other strict tsconfigs.
 
 ### `0.3.0`
 

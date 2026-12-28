@@ -6,6 +6,7 @@ import ts from 'typescript'
 import tseslint from 'typescript-eslint'
 
 import { GLOB_TS_ALL, GLOB_TS_TESTS, GLOB_VUE } from '../globs'
+import { isStrictOptionOn } from '../plugins/strict-tsconfig'
 
 import type { ConfigItem, OptionsTypeScript } from '../types'
 
@@ -103,32 +104,27 @@ export function hasStrictNullChecks(
   tsconfigRootDir: string,
   tsVersion = ts.versionMajorMinor,
 ): boolean {
-  const tsconfigPath = join(tsconfigRootDir, 'tsconfig.json')
-  try {
-    const configFile = ts.readConfigFile(tsconfigPath, ts.sys.readFile)
-    if (configFile.error || !configFile.config) {
-      return false
-    }
-    const parsed = ts.parseJsonConfigFileContent(
-      configFile.config,
-      ts.sys,
-      tsconfigRootDir,
-      undefined,
-      tsconfigPath,
-    )
-    const opts = parsed.options
-    if (typeof opts.strictNullChecks === 'boolean') {
-      return opts.strictNullChecks
-    }
-    if (typeof opts.strict === 'boolean') {
-      return opts.strict
-    }
-    const tsMajor = Number.parseInt(tsVersion.split('.')[0] ?? '0', 10)
-    return tsMajor >= 6
-  } catch {
-    // expected: tsconfig may be missing or unreadable; fall back to false
-    return false
+  const configs = readTsconfigsWithFiles(join(tsconfigRootDir, 'tsconfig.json'))
+  return configs.length > 0 && configs.every(({ options }) => isStrictOptionOn(options, 'strictNullChecks', tsVersion))
+}
+
+// A tsconfig can only point to others, as in the Vite template. Then the others count.
+function readTsconfigsWithFiles(tsconfigPath: string, visited = new Set<string>()): ts.ParsedCommandLine[] {
+  const path = resolve(tsconfigPath)
+  if (visited.has(path)) {
+    return []
   }
+  visited.add(path)
+  const configFile = ts.readConfigFile(path, ts.sys.readFile)
+  if (configFile.error || !configFile.config) {
+    return []
+  }
+  const parsed = ts.parseJsonConfigFileContent(configFile.config, ts.sys, dirname(path), undefined, path)
+  const references = parsed.projectReferences ?? []
+  if (parsed.fileNames.length > 0 || references.length === 0) {
+    return [parsed]
+  }
+  return references.flatMap((reference) => readTsconfigsWithFiles(ts.resolveProjectReferencePath(reference), visited))
 }
 
 export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
@@ -278,13 +274,16 @@ export function typescript(options: OptionsTypeScript = {}): ConfigItem[] {
               '@typescript-eslint/no-unnecessary-type-assertion': 'warn',
             }
           : {}),
+        '@typescript-eslint/no-mixed-enums': 'error',
         '@typescript-eslint/no-unsafe-argument': 'error',
         '@typescript-eslint/no-unsafe-assignment': 'error',
         '@typescript-eslint/no-unsafe-call': 'error',
         '@typescript-eslint/no-unsafe-member-access': 'error',
         '@typescript-eslint/no-unsafe-return': 'error',
+        '@typescript-eslint/no-unsafe-unary-minus': 'error',
         '@typescript-eslint/only-throw-error': 'error',
         '@typescript-eslint/require-array-sort-compare': 'error',
+        '@typescript-eslint/restrict-plus-operands': 'error',
         '@typescript-eslint/restrict-template-expressions': [
           'error',
           {
