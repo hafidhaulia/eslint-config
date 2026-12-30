@@ -57,6 +57,7 @@ export function reactLynxConfig(options: OptionsReactLynx = {}): ConfigItem[] {
           }
         : {}),
       'react-hooks/exhaustive-deps': 'error',
+      'halint/no-unsupported-lynx-tags': 'error',
       ...options.overrides,
     },
   })

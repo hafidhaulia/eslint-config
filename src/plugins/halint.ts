@@ -669,6 +669,73 @@ const noInnerHtml: Rule.RuleModule = {
   },
 }
 
+const LYNX_INTRINSIC_TAGS = new Set([
+  'view',
+  'text',
+  'scroll-view',
+  'input',
+  'image',
+  'list',
+  'list-item',
+  'page',
+  'swiper',
+  'swiper-item',
+  'raw-text',
+  'inline-image',
+  'inline-text',
+  'inline-truncation',
+  'overlay',
+  'frame',
+  'component',
+  'slot',
+  'x-foldview',
+  'x-foldview-header',
+  'x-foldview-toolbar',
+  'x-foldview-slot',
+  'x-foldview-slot-drag',
+  'x-refresh-view',
+  'x-refresh-header',
+  'x-refresh-footer',
+  'x-viewpager',
+  'x-viewpager-item',
+  'x-input',
+  'x-textarea',
+  'x-audio-tt',
+  'x-svg',
+])
+
+const noUnsupportedLynxTags: Rule.RuleModule = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Disallow unregistered HTML/JSX tags in ReactLynx apps.',
+    },
+    schema: [],
+    messages: {
+      unsupportedLynxTag: 'Tag `<{{tag}}>` is not a supported ReactLynx element. Use Lynx elements (e.g. `<view>`, `<text>`, `<image>`, `<scroll-view>`, `<input>`) or a PascalCase component instead.',
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node: Rule.Node) {
+        const opening = node as Rule.Node & { name?: { type?: string, name?: string } }
+        if (opening.name?.type !== 'JSXIdentifier' || !opening.name.name) {
+          return
+        }
+        const tag = opening.name.name
+        if (/^[A-Z]/.test(tag) || LYNX_INTRINSIC_TAGS.has(tag)) {
+          return
+        }
+        context.report({
+          node,
+          messageId: 'unsupportedLynxTag',
+          data: { tag },
+        })
+      },
+    }
+  },
+}
+
 export const halintPlugin: ESLint.Plugin = {
   meta: {
     name: 'halint',
@@ -683,6 +750,7 @@ export const halintPlugin: ESLint.Plugin = {
     'no-unfinished-error': noUnfinishedError,
     'no-empty-error-message': noEmptyErrorMessage,
     'no-inner-html': noInnerHtml,
+    'no-unsupported-lynx-tags': noUnsupportedLynxTags,
     'strict-tsconfig': strictTsconfig,
     ...safetyRules,
     ...testRules,
