@@ -91,6 +91,53 @@ describe('halint', () => {
     expect(ruleIds(result)).toContain('no-restricted-imports')
   })
 
+  it('flags unsupported HTML/JSX tags like <textarea> and <div> when lynx is enabled', async () => {
+    const result = await lint(
+      [
+        'export function BadLynx() {',
+        '  return (',
+        '    <div>',
+        '      <textarea />',
+        '    </div>',
+        '  )',
+        '}',
+        '',
+      ].join('\n'),
+      'src/BadLynx.tsx',
+      { lynx: true },
+    )
+
+    const lynxErrors = result.messages.filter((m) => m.ruleId === 'halint/no-unsupported-lynx-tags')
+    expect(lynxErrors).toHaveLength(2)
+  })
+
+  it('allows valid Lynx tags and PascalCase components when lynx is enabled', async () => {
+    const result = await lint(
+      [
+        'function CustomCard() {',
+        '  return <text>Card</text>',
+        '}',
+        '',
+        'export function GoodLynx() {',
+        '  return (',
+        '    <scroll-view>',
+        '      <view>',
+        '        <text>Hello</text>',
+        '        <input />',
+        '        <CustomCard />',
+        '      </view>',
+        '    </scroll-view>',
+        '  )',
+        '}',
+        '',
+      ].join('\n'),
+      'src/GoodLynx.tsx',
+      { lynx: true },
+    )
+
+    expect(ruleIds(result)).not.toContain('halint/no-unsupported-lynx-tags')
+  })
+
   it('rejects explicit any', async () => {
     const result = await lint(
       'export function identity(value: any) {\n  return value\n}\n',

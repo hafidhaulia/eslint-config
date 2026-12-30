@@ -163,6 +163,10 @@ export interface OptionsConfig {
    * `react-refresh`) instead of `@eslint-react`, which is unaware of
    * Lynx's custom elements.
    */
+  lynx?: boolean | OptionsReactLynx
+  /**
+   * Alias for `lynx`.
+   */
   reactlynx?: boolean | OptionsReactLynx
   /**
    * Lint JSON/JSONC/JSON5 files and sort `package.json` keys.
