@@ -19,21 +19,12 @@ const SPREAD_AWARE_A11Y_RULES = new Set([
 ])
 
 function hasSpreadAttribute(node: unknown): boolean {
-  if (!node || typeof node !== 'object') {
-    return false
-  }
   const astNode = node as {
     type?: string
     attributes?: { type?: string }[]
-    openingElement?: { attributes?: { type?: string }[] }
   }
-  if (astNode.type === 'JSXOpeningElement') {
-    return Boolean(astNode.attributes?.some((attr) => attr.type === 'JSXSpreadAttribute'))
-  }
-  if (astNode.type === 'JSXElement') {
-    return Boolean(astNode.openingElement?.attributes?.some((attr) => attr.type === 'JSXSpreadAttribute'))
-  }
-  return false
+  return astNode.type === 'JSXOpeningElement'
+    && Boolean(astNode.attributes?.some((attr) => attr.type === 'JSXSpreadAttribute'))
 }
 
 function ignoreSpreadProps(rule: Rule.RuleModule): Rule.RuleModule {

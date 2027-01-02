@@ -38,7 +38,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
+      - run: ${{ matrix.node-version == 26 && 'pnpm test:coverage' || 'pnpm test' }}
 
   eslint-9:
     runs-on: ubuntu-latest

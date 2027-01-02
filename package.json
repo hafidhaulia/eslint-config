@@ -46,6 +46,7 @@
     "lint": "pnpm build && eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
     "release": "bumpp",
     "prepublishOnly": "pnpm build"
@@ -96,6 +97,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "bumpp": "^12.3.0",
     "eslint": "^10.16.0",
     "eslint-plugin-format": "^2.0.1",

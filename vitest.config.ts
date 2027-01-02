@@ -4,5 +4,17 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     testTimeout: 30_000,
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json', 'html', 'lcov'],
+      thresholds: {
+        lines: 98,
+        functions: 98,
+        branches: 98,
+        statements: 98,
+      },
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/*.d.ts', 'src/types.ts', 'src/shims.d.ts', 'src/**/index.ts'],
+    },
   },
 })
