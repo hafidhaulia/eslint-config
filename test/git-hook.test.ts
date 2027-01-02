@@ -91,4 +91,44 @@ describe('installGitHook', () => {
 
     expect(fs.existsSync(path.join(dir, '.git'))).toBe(false)
   })
+
+  it('skips rewriting when hook matches and updates when options change', () => {
+    const dir = createRepo()
+    const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+
+    installGitHook({ cwd: dir })
+    const firstWriteCount = stderrSpy.mock.calls.length
+
+    installGitHook({ cwd: dir })
+    expect(stderrSpy.mock.calls).toHaveLength(firstWriteCount)
+
+    installGitHook({ cwd: dir, fix: true })
+    expect(stderrSpy.mock.calls.at(-1)?.[0]).toContain('Updated pre-commit hook')
+    expect(fs.readFileSync(hookPath(dir), 'utf8')).toContain('--fix')
+  })
+
+  it('warns at most once for a foreign hook across repeated calls', () => {
+    const dir = createRepo()
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+    fs.mkdirSync(path.dirname(hookPath(dir)), { recursive: true })
+    fs.writeFileSync(hookPath(dir), '#!/bin/sh\necho custom\n')
+
+    installGitHook({ cwd: dir })
+    installGitHook({ cwd: dir })
+
+    expect(warnSpy.mock.calls.length).toBeLessThanOrEqual(1)
+  })
+
+  it('uses process.cwd() by default and ignores chmod failures', () => {
+    const dir = createRepo()
+    vi.spyOn(process, 'cwd').mockReturnValue(dir)
+    vi.spyOn(fs, 'chmodSync').mockImplementation(() => {
+      throw new Error('chmod unsupported')
+    })
+
+    installGitHook()
+
+    expect(fs.readFileSync(hookPath(dir), 'utf8')).toContain('# halint pre-commit hook')
+  })
 })

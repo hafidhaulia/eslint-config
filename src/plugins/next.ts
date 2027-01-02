@@ -236,7 +236,7 @@ export const nextRules: Record<string, Rule.RuleModule> = {
     'A relative URL throws here. Use `new URL(\'/login\', request.url)`.',
     (_context, report) => ({
       'CallExpression[callee.object.name=/^(?:Next)?Response$/][callee.property.name=/^(?:redirect|rewrite)$/]': (node: Node) => {
-        const url = node.type === 'CallExpression' ? node.arguments[0] : undefined
+        const url = (node as Extract<Node, { type: 'CallExpression' }>).arguments[0]
         if (url && staticText(url as Node).startsWith('/')) {
           report(node)
         }

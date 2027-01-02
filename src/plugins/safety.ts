@@ -152,7 +152,7 @@ export const safetyRules: Record<string, Rule.RuleModule> = {
     'Any script on the page can read this. Keep it in an HttpOnly cookie.',
     (_context, report) => ({
       'CallExpression[callee.property.name="setItem"]': (node: Node) => {
-        const key = node.type === 'CallExpression' ? node.arguments[0] : undefined
+        const key = (node as Extract<Node, { type: 'CallExpression' }>).arguments[0]
         if (key?.type === 'Literal' && /(?:^|[^a-z])(?:access|auth|refresh|id)?_?-?(?:token|jwt|password|secret)$/i.test(String(key.value))) {
           report(node)
         }
@@ -203,17 +203,15 @@ export const safetyRules: Record<string, Rule.RuleModule> = {
     'This can give 1998.9999999999998, and `Math.floor` then takes a cent away. Use `Math.round(amount * 100)`.',
     (context, report) => ({
       'BinaryExpression[operator="*"]': (node: Node) => {
-        if (node.type !== 'BinaryExpression') {
-          return
-        }
-        const isParsed = [node.left, node.right].some((side) => side.type === 'CallExpression'
+        const expr = node as Extract<Node, { type: 'BinaryExpression' }>
+        const isParsed = [expr.left, expr.right].some((side) => side.type === 'CallExpression'
           && /^(?:Number\.)?parseFloat$|^Number$/.test(context.sourceCode.getText(side.callee)))
-        const isHundred = [node.left, node.right].some((side) => side.type === 'Literal' && side.value === 100)
-        const isRounded = node.parent.type === 'CallExpression' && /^Math\.round$/.test(context.sourceCode.getText(node.parent.callee))
+        const isHundred = [expr.left, expr.right].some((side) => side.type === 'Literal' && side.value === 100)
+        const isRounded = expr.parent.type === 'CallExpression' && /^Math\.round$/.test(context.sourceCode.getText(expr.parent.callee))
         // `Number(whole) * 100 + Number(fraction)` has whole numbers only.
-        const isPartOfSum = node.parent.type === 'BinaryExpression' && node.parent.operator === '+'
+        const isPartOfSum = expr.parent.type === 'BinaryExpression' && expr.parent.operator === '+'
         if (isParsed && isHundred && !isRounded && !isPartOfSum) {
-          report(node)
+          report(expr)
         }
       },
     }),

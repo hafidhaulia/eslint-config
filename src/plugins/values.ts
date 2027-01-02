@@ -60,10 +60,7 @@ function* descendants(context: Rule.RuleContext, node: Node, isClosed: (node: No
 }
 
 /** `isInside(file)`, but not `existsSync(file)`, which says nothing about the folder */
-function isCheck(call: Node): boolean {
-  if (call.type !== 'CallExpression') {
-    return false
-  }
+function isCheck(call: Extract<Node, { type: 'CallExpression' }>): boolean {
   const name = call.callee.type === 'Identifier' ? call.callee.name : propertyName(call.callee as Node)
   return name !== undefined && !/exist|stat|access|^(?:Boolean|String|log|info|warn|error)$/i.test(name)
 }
@@ -210,8 +207,9 @@ export const valueRules: Record<string, Rule.RuleModule> = {
     'The function goes on after this response and still does the work. Add `return`.',
     (context, report) => ({
       'IfStatement[alternate=null] > BlockStatement.consequent': (node: Node) => {
-        const last = node.type === 'BlockStatement' ? node.body.at(-1) : undefined
-        const condition = node.parent as Node
+        const block = node as Extract<Node, { type: 'BlockStatement' }>
+        const last = block.body.at(-1)
+        const condition = block.parent
         const siblings = condition.parent?.type === 'BlockStatement' ? condition.parent.body : []
         if (last?.type !== 'ExpressionStatement' || siblings.at(-1) === condition) {
           return
@@ -315,12 +313,10 @@ export const valueRules: Record<string, Rule.RuleModule> = {
     'The time of this comparison helps to guess the value. Use `crypto.timingSafeEqual()`.',
     (_context, report) => ({
       'BinaryExpression[operator=/^[!=]==$/]': (node: Node) => {
-        if (node.type !== 'BinaryExpression') {
-          return
-        }
-        const names = [node.left, node.right].map((side) => side.type === 'Identifier' ? side.name.replace(/^undefined$/, '') : propertyName(side as Node) ?? '')
+        const expr = node as Extract<Node, { type: 'BinaryExpression' }>
+        const names = [expr.left, expr.right].map((side) => side.type === 'Identifier' ? side.name.replace(/^undefined$/, '') : propertyName(side as Node) ?? '')
         if (names.every(Boolean) && names.some((name) => /(?:signature|hmac)$/i.test(name))) {
-          report(node)
+          report(expr)
         }
       },
     }),
@@ -331,8 +327,8 @@ export const valueRules: Record<string, Rule.RuleModule> = {
     'The value is new each time, so the component renders in a loop. Select one value, or wrap the selector in `useShallow()`.',
     (context, report) => ({
       'CallExpression[arguments.length=1] > ArrowFunctionExpression[body.type=/^(?:Object|Array)Expression$/]': (node: Node) => {
-        const callee = node.parent?.type === 'CallExpression' ? node.parent.callee as Node : undefined
-        if (callee?.type !== 'Identifier' || !/^use[A-Z]/.test(callee.name)) {
+        const callee = (node.parent as Extract<Node, { type: 'CallExpression' }>).callee as Node
+        if (callee.type !== 'Identifier' || !/^use[A-Z]/.test(callee.name)) {
           return
         }
         const definition = findVariable(context, node, callee.name)?.defs[0]
@@ -427,16 +423,17 @@ export const valueRules: Record<string, Rule.RuleModule> = {
     '`||` also replaces 0. Use `??`.',
     (context, report) => ({
       'LogicalExpression[operator="||"]': (node: Node) => {
-        if (node.type !== 'LogicalExpression' || (node.right.type === 'Literal' && !node.right.value)) {
+        const expr = node as Extract<Node, { type: 'LogicalExpression' }>
+        if (expr.right.type === 'Literal' && !expr.right.value) {
           return
         }
-        const left = typeOf(context, node.left as Node)
-        const right = typeOf(context, node.right as Node)
+        const left = typeOf(context, expr.left as Node)
+        const right = typeOf(context, expr.right as Node)
         const isOptionalNumber = left?.isUnion()
           && left.types.some(({ flags }) => (flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null)) !== 0)
           && left.types.every(({ flags }) => (flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null | ts.TypeFlags.NumberLike)) !== 0)
         if (isOptionalNumber && right && (right.flags & ts.TypeFlags.NumberLike) !== 0) {
-          report(node)
+          report(expr)
         }
       },
     }),

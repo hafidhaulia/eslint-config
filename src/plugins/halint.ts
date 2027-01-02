@@ -256,7 +256,7 @@ function saysWhy(handler: Rule.Node, context: Rule.RuleContext): boolean {
   return context.sourceCode.getCommentsInside(handler).some(({ value }) => {
     const words = value.split(/[^\w']+/).filter(Boolean)
     return EXPECTED_CATCH_COMMENT.test(value)
-      || (!allowsAnyway && words.length >= 4 && !/^(?:ignore|silent|do|nothing)/i.test(words[0] ?? ''))
+      || (!allowsAnyway && words.length >= 4 && !/^(?:ignore|silent|do|nothing)/i.test(String(words[0])))
   })
 }
 
@@ -321,17 +321,14 @@ const noSilentCatch: Rule.RuleModule = {
         }
       },
       CallExpression(node) {
+        const handler = node.arguments[0]
         if (
           !allowHandlers
+          && handler
           && node.callee.type === 'MemberExpression'
           && node.callee.property.type === 'Identifier'
           && node.callee.property.name === 'catch'
-          && node.arguments.length >= 1
         ) {
-          const handler = node.arguments[0]
-          if (!handler) {
-            return
-          }
           if (saysWhy(handler as Rule.Node, context)) {
             return
           }
